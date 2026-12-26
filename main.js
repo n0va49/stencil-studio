@@ -9,10 +9,10 @@ const REPO = pkg.updateRepo;
 let win = null, checking = false;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
-const argImage = argv => argv.slice(1).find(a => !a.startsWith('-') && IMG_EXT.includes(path.extname(a).slice(1).toLowerCase()) && fs.existsSync(a));
+const argImage = argv => argv.slice(1).find(a => !a.startsWith('-') && (IMG_EXT.includes(path.extname(a).slice(1).toLowerCase()) || path.extname(a).toLowerCase() === '.stencil') && fs.existsSync(a));
 
 /* ---------- Einstellungen ---------- */
-const DEFAULTS = { theme: 'system', dpi: 300, paper: 'A4', color: '#000000', preset: 'fine', autoUpdate: true, hwAccel: true, widthCm: 10 };
+const DEFAULTS = { autoOnLoad: true, theme: 'system', dpi: 300, paper: 'A4', color: '#000000', preset: 'fine', autoUpdate: true, hwAccel: true, widthCm: 10 };
 const cfgFile = () => path.join(app.getPath('userData'), 'settings.json');
 function loadCfg() { try { return Object.assign({}, DEFAULTS, JSON.parse(fs.readFileSync(cfgFile(), 'utf8'))); } catch (e) { return Object.assign({}, DEFAULTS); } }
 function saveCfg(c) { try { fs.writeFileSync(cfgFile(), JSON.stringify(c)); } catch (e) {} }
@@ -28,12 +28,29 @@ function applyCfg() {
 if (loadCfg().hwAccel === false) app.disableHardwareAcceleration();
 if (process.platform === 'win32') app.setAppUserModelId('de.stencilstudio.app');
 let hasImage = false;
+const isProj = f => path.extname(f).toLowerCase() === '.stencil';
 const IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'avif', 'tif', 'tiff'];
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', bmp: 'image/bmp', gif: 'image/gif', avif: 'image/avif', tif: 'image/tiff', tiff: 'image/tiff' };
 const send = c => { if (win && !win.isDestroyed()) win.webContents.send('cmd', c); };
 
+async function sendProject(file) {
+  try {
+    const st = await fs.promises.stat(file);
+    if (st.size > 400 * 1048576) throw new Error('Die Projektdatei ist zu groß.');
+    const text = await fs.promises.readFile(file, 'utf8');
+    if (win && !win.isDestroyed()) win.webContents.send('proj:load', { name: path.basename(file), text });
+  } catch (e) { dialog.showMessageBox(win, { type: 'error', title: 'Stencil Studio', message: 'Das Projekt konnte nicht geöffnet werden.', detail: String(e.message || e) }); }
+}
+async function openProject() {
+  const c = loadCfg();
+  const r = await dialog.showOpenDialog(win, { title: 'Projekt öffnen', defaultPath: c.lastDir || app.getPath('documents'), properties: ['openFile'], filters: [{ name: 'Stencil-Projekt', extensions: ['stencil'] }] });
+  if (r.canceled || !r.filePaths[0]) return;
+  patchCfg({ lastDir: path.dirname(r.filePaths[0]) });
+  sendProject(r.filePaths[0]);
+}
 async function sendImageFile(file) {
   try {
+    if (isProj(file)) return sendProject(file);
     const ext = path.extname(file).slice(1).toLowerCase();
     if (!IMG_EXT.includes(ext)) return false;
     const buf = await fs.promises.readFile(file);
@@ -73,6 +90,9 @@ ipcMain.handle('file:save', async (_e, name, data) => {
   patchCfg({ lastDir: path.dirname(r.filePath) });
   return { ok: true, path: r.filePath };
 });
+const autoFile = () => path.join(app.getPath('userData'), 'autosave.stencil');
+ipcMain.on('proj:autosave', (_e, text) => { try { if (!text) fs.rmSync(autoFile(), { force: true }); else fs.writeFileSync(autoFile(), String(text)); } catch (e) {} });
+ipcMain.handle('proj:autosave-get', () => { try { return fs.readFileSync(autoFile(), 'utf8'); } catch (e) { return null; } });
 ipcMain.on('state:image', (_e, b) => { hasImage = !!b; buildMenu(); });
 ipcMain.on('update:check', () => checkForUpdates(true));
 
@@ -130,6 +150,9 @@ function buildMenu() {
         } },
       I('Bild &verwerfen', 'CmdOrCtrl+W', 'discard', needImg),
       { type: 'separator' },
+      I('Projekt &speichern …', 'CmdOrCtrl+Alt+S', 'proj-save'),
+      { label: 'Projekt ö&ffnen …', accelerator: 'CmdOrCtrl+Alt+O', click: openProject },
+      { type: 'separator' },
       I('Stencil als &PNG speichern …', 'CmdOrCtrl+S', 'png', needImg),
       I('Stencil als P&DF speichern …', 'CmdOrCtrl+Shift+S', 'pdf', needImg),
       { type: 'separator' },
@@ -137,6 +160,7 @@ function buildMenu() {
     ] },
     { label: '&Bearbeiten', submenu: [
       I('&Rückgängig', 'CmdOrCtrl+Z', 'undo'), I('&Wiederholen', 'CmdOrCtrl+Y', 'redo'), { type: 'separator' },
+      I('&Auto: bestes Line-Art-Stencil', 'CmdOrCtrl+Shift+E', 'auto', needImg),
       I('Stil auf Standard &zurücksetzen', 'CmdOrCtrl+R', 'reset', needImg),
       { type: 'separator' },
       I('&Spiegeln', 'CmdOrCtrl+M', 'mirror', needImg),
@@ -144,7 +168,7 @@ function buildMenu() {
       I('90° &drehen', 'CmdOrCtrl+Shift+R', 'rot', needImg)
     ] },
     { label: '&Ansicht', submenu: [
-      I('Stencil-&Editor', 'F2', 'ws-S'), I('&Collage', 'F3', 'ws-C'), { type: 'separator' },
+      I('Stencil-&Editor', 'F2', 'ws-S'), I('&Collage', 'F3', 'ws-C'), I('&Auf Haut probieren', 'F4', 'ws-T'), { type: 'separator' },
       I('&Stencil', 'CmdOrCtrl+1', 'view-S', needImg), I('&Original', 'CmdOrCtrl+2', 'view-O', needImg), I('&Überlagerung', 'CmdOrCtrl+3', 'view-V', needImg),
       { type: 'separator' },
       I('Vorschau &vergrößern', 'CmdOrCtrl+Plus', 'zoom-in'), I('Vorschau &verkleinern', 'CmdOrCtrl+-', 'zoom-out'), I('Vorschau &einpassen', 'CmdOrCtrl+0', 'zoom-reset'),
@@ -206,3 +230,4 @@ nativeTheme.on('updated', () => { if (win) win.setBackgroundColor(nativeTheme.sh
 app.whenReady().then(createWindow);
 app.on('second-instance', (_e, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); const f = argImage(argv); if (f) sendImageFile(f); } });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { try { fs.rmSync(autoFile(), { force: true }); } catch (e) {} });

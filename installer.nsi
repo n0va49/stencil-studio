@@ -39,6 +39,11 @@ Section "Install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\StencilStudio" "DisplayIcon" "$INSTDIR\Stencil Studio.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\StencilStudio" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\StencilStudio" "NoModify" 1
+  ; Dateityp .stencil (Doppelklick öffnet das Projekt)
+  WriteRegStr HKCU "Software\Classes\.stencil" "" "StencilStudio.Project"
+  WriteRegStr HKCU "Software\Classes\StencilStudio.Project" "" "Stencil-Studio-Projekt"
+  WriteRegStr HKCU "Software\Classes\StencilStudio.Project\DefaultIcon" "" "$INSTDIR\Stencil Studio.exe,0"
+  WriteRegStr HKCU "Software\Classes\StencilStudio.Project\shell\open\command" "" '"$INSTDIR\Stencil Studio.exe" "%1"'
   ; nach einem leisen Update (Auto-Updater) das Programm wieder starten
   IfSilent 0 +2
   Exec '"$INSTDIR\Stencil Studio.exe"'
@@ -48,5 +53,7 @@ Section "Uninstall"
   RMDir /r "$SMPROGRAMS\${APP}"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\StencilStudio"
+  DeleteRegKey HKCU "Software\Classes\.stencil"
+  DeleteRegKey HKCU "Software\Classes\StencilStudio.Project"
   DeleteRegKey HKCU "Software\StencilStudio"
 SectionEnd

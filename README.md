@@ -39,3 +39,11 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 - **Radierer (E), Stift (B), Gerade Linie (L), Hand (H):** Korrekturen direkt auf dem fertigen Stencil; Größe mit `[` / `]`; Strg+Z / Strg+Y. Die Korrekturen drehen/spiegeln mit und gelten auch in der Collage und beim Export.
 - **Rechtsklick auf ein Motiv in der Collage:** im Editor bearbeiten, Stil (Presets), Größe, Drehung, Spiegeln, Ebene, Zentrieren, Duplizieren, Position sperren, Löschen.
 - Die installierte Version steht neben dem Namen im Programmfenster und in der Titelleiste.
+
+## Auto-Modus, Zuschneiden, Text, Projekte (ab 1.0.4)
+
+- **✨ Auto:** analysiert das Bild und wählt Detail, Empfindlichkeit, Linienstärke und Aufräumen für ein sauberes Line-Art-Stencil (läuft lokal, ohne KI; abschaltbar unter Einstellungen). Strg+Umschalt+E.
+- **Zuschneiden (C), Freistellen (W, Zauberstab oder automatisch), Text (T)** direkt im Editor, mit „↶ Bild“ rückgängig.
+- **Druck kräftiger:** verstärkt Linien beim Export um bis zu 0,6 mm.
+- **Auf Haut probieren (F4):** Stencil oder Collage auf ein Körperfoto legen und als PNG speichern.
+- **Projekte:** Datei → Projekt speichern/öffnen (`.stencil`, Doppelklick öffnet), automatische Wiederherstellung nach einem Absturz.
