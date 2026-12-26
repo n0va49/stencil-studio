@@ -88,6 +88,14 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}
 #toast.on{opacity:1}
+#cview{padding:12px}#cview .holder{margin:0 auto;background:#fff}#cvC{touch-action:none;cursor:default}
+.chint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#777;pointer-events:none;padding:20px;font-size:14px}
+.view.pan{cursor:grab}.view.panning{cursor:grabbing}
+.zoombar{gap:2px}.zoombar button{min-width:32px}#zVal,#cVal{min-width:64px}
+.ban{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--ac2);border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px}
+.layer{display:flex;gap:6px;align-items:center;justify-content:space-between;width:100%;text-align:left;border-radius:6px;min-height:30px;padding:3px 8px}
+.layer[aria-pressed=true]{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
+.layer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:901px){
   html,body{height:100%}
   body{display:flex;flex-direction:column;overflow:hidden}
@@ -102,6 +110,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 <header>
   <div class="logo" aria-hidden="true">✒</div>
   <div><h1>Stencil Studio</h1><div class="sub" id="sub">Vorlage rein, Tattoo-Stencil raus – in Originalgröße</div></div>
+  <div class="tabs" role="group" aria-label="Arbeitsbereich" style="margin-left:14px"><button id="wsS" aria-pressed="true">Stencil-Editor</button><button id="wsC" aria-pressed="false">Collage</button></div>
   <div class="sp"></div>
   <button class="sm" id="hOpen">Bild öffnen</button>
   <button class="sm danger" id="hDiscard" hidden title="Bild verwerfen und ein neues laden (Strg+W)">✕ Bild verwerfen</button>
@@ -109,21 +118,20 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 </header>
 
 <main>
-  <section class="card stage" aria-label="Vorschau">
+  <section class="card stage" id="stageS" aria-label="Vorschau">
     <div class="bar">
       <div class="tabs" role="group" aria-label="Ansicht">
         <button id="tS" aria-pressed="true">Stencil</button>
         <button id="tO" aria-pressed="false">Original</button>
         <button id="tV" aria-pressed="false">Überlagerung</button>
       </div>
-      <label class="chk" style="margin-left:auto">Zoom
-        <select id="zoom" aria-label="Zoom"><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="3">300 %</option></select>
-      </label>
+      <div class="bar zoombar" style="margin-left:auto"><button class="sm" id="zOut" aria-label="Verkleinern">−</button><button class="sm" id="zVal" title="Auf Fenstergröße einpassen">100 %</button><button class="sm" id="zIn" aria-label="Vergrößern">+</button></div>
       <label class="chk">Hintergrund
         <select id="pbg" aria-label="Vorschau-Hintergrund"><option value="#ffffff">Weiß</option><option value="#e9bda0">Hautton hell</option><option value="#b5835e">Hautton mittel</option><option value="#6b4a37">Hautton dunkel</option></select>
       </label>
       <label class="chk" id="ovW" hidden>Original sichtbar <input type="range" id="ovA" min="10" max="90" value="45" style="width:110px" aria-label="Deckkraft des Originals"></label>
     </div>
+    <div class="ban" id="editBan" hidden><span>Motiv aus der Collage wird bearbeitet.</span><button class="pr sm" id="eOk">Änderung übernehmen</button><button class="sm" id="eNo">Abbrechen</button></div>
     <div class="view" id="view">
       <div class="spin" id="spin">berechne …</div>
       <div class="drop" id="drop">
@@ -143,7 +151,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
     <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
   </section>
 
-  <aside class="panel" aria-label="Einstellungen">
+  <aside class="panel" id="panS" aria-label="Einstellungen">
     <div class="card" style="padding:12px 14px;display:grid;gap:10px">
       <div class="l" style="font-weight:600">Stil</div>
       <div class="chips" id="presets"></div>
@@ -204,6 +212,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
         <button class="pr" id="bPng" disabled>Als PNG speichern</button>
         <button class="pr" id="bPdf" disabled>Als PDF in Originalgröße</button>
       </div>
+      <button class="sm" id="bToColl" disabled>＋ Zur Collage hinzufügen</button>
       <div class="hint" id="exInfo">PDF: Ist das Motiv größer als das Papier, wird es automatisch auf mehrere Seiten mit 1 cm Überlappung verteilt (Klebekanten).</div>
     </div></details>
 
@@ -214,6 +223,55 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
     </div></details>
 
     <div class="warn">Hinweis: Das Ergebnis ist ein Entwurf. Linien, Proportionen, Schrift und Körperanpassung bitte immer selbst prüfen und bereinigen. Fremde Motive nur mit Erlaubnis der Künstler:innen verwenden.</div>
+  </aside>
+  <section class="card stage" id="stageC" aria-label="Collage" hidden>
+    <div class="bar">
+      <b>Collage</b><span class="hint" id="cInfo"></span>
+      <div class="bar" style="margin-left:auto">
+        <button class="sm" id="cUndo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button><button class="sm" id="cRedo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+        <div class="bar zoombar"><button class="sm" id="cOut" aria-label="Verkleinern">−</button><button class="sm" id="cVal" title="Einpassen">100 %</button><button class="sm" id="cIn" aria-label="Vergrößern">+</button></div>
+      </div>
+    </div>
+    <div class="view has" id="cview"><div class="holder" id="cwrap"><canvas id="cvC"></canvas><div class="chint" id="chint">Noch leer. Füge Bilder hinzu (rechts) oder ziehe Dateien hierher.<br>Motive lassen sich verschieben, skalieren und drehen.</div></div></div>
+    <div class="info" id="cStat"></div>
+  </section>
+  <aside class="panel" id="panC" aria-label="Collage-Einstellungen" hidden>
+    <div class="card" style="padding:12px 14px;display:grid;gap:10px">
+      <div class="l" style="font-weight:600">Motive</div>
+      <div class="bar"><button class="pr sm" id="cAddF">Bilder hinzufügen …</button><button class="sm" id="cAddC" disabled>Aktuelles Stencil</button></div>
+      <div class="hint">Neue Bilder bekommen den Stil, der im Stencil-Editor gerade eingestellt ist. Mit „Im Editor bearbeiten“ kannst du ihn je Motiv anpassen.</div>
+      <div id="cList" style="display:grid;gap:4px"></div>
+      <div class="bar"><button class="sm" id="cArr">Automatisch anordnen</button><button class="sm danger" id="cClear">Leeren</button></div>
+    </div>
+    <details class="card" id="cSelBox" open><summary>Ausgewähltes Motiv</summary><div class="body" id="cSel">
+      <div class="hint" id="cNoSel">Klicke ein Motiv an. Ecken ziehen = Größe, Punkt oben = drehen (Umschalt = 15°-Schritte).</div>
+      <div id="cSelIn" class="body" style="padding:0" hidden>
+        <div class="row2"><div class="f"><label for="cW">Breite (cm)</label><input type="number" id="cW" min="0.5" max="80" step="0.1"></div><div class="f"><label>Höhe (cm)</label><input type="text" id="cH" readonly></div></div>
+        <div class="f"><label for="cRot">Drehung <output id="o_cRot"></output></label><input type="range" id="cRot" min="-180" max="180" step="1"></div>
+        <div class="chips"><button class="chip" id="cMir">⇋ Spiegeln</button><button class="chip" id="cFlip">⇅ Kopfüber</button><button class="chip" id="cR90">⟳ 90°</button></div>
+        <div class="chips"><button class="chip" id="cCH">Mitte ↔</button><button class="chip" id="cCV">Mitte ↕</button><button class="chip" id="cFront">Nach vorn</button><button class="chip" id="cBack">Nach hinten</button></div>
+        <div class="bar"><button class="sm" id="cDup">Duplizieren</button><button class="sm" id="cEdit">Im Editor bearbeiten</button><button class="sm danger" id="cDel">Löschen</button></div>
+      </div>
+    </div></details>
+    <details class="card" open><summary>Blatt &amp; Ausgabe</summary><div class="body">
+      <div class="row2">
+        <div class="f"><label for="cPaper">Papier</label><select id="cPaper"><option value="A4">A4</option><option value="A3">A3</option><option value="A5">A5</option><option value="Letter">US Letter</option></select></div>
+        <div class="f"><label for="cOri">Ausrichtung</label><select id="cOri"><option value="p">Hochformat</option><option value="l">Querformat</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="f"><label for="cMargin">Rand (mm)</label><input type="number" id="cMargin" min="0" max="40" step="1"></div>
+        <div class="f"><label for="cDpi">Auflösung</label><select id="cDpi"><option value="200">200 dpi</option><option value="300">300 dpi</option><option value="400">400 dpi</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="f"><label for="cColor">Linienfarbe</label><select id="cColor"><option value="#000000">Schwarz (Thermodruck)</option><option value="#5b2f9e">Violett</option><option value="#1f4fa0">Blau</option></select></div>
+        <div class="f"><label class="chk" style="margin-top:22px"><input type="checkbox" id="cTransp"> Transparent (PNG)</label></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="cFrames" checked> Schnittrahmen um jedes Motiv</label>
+      <label class="chk"><input type="checkbox" id="cBar" checked> 50-mm-Prüfbalken (Druckgröße kontrollieren)</label>
+      <label class="chk"><input type="checkbox" id="cSnap" checked> Einrasten (Rand, Mitte, 15°)</label>
+      <div class="bar"><button class="pr" id="cPng" disabled>Als PNG speichern</button><button class="pr" id="cPdf" disabled>Als PDF speichern</button></div>
+      <div class="hint" id="cEx">Drucke mit „Tatsächliche Größe“ / 100 %, nicht „An Seite anpassen“.</div>
+    </div></details>
   </aside>
 </main>
 
@@ -254,7 +312,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
     <kbd>Strg+S</kbd><span>Als PNG speichern</span><kbd>Strg+Umschalt+S</kbd><span>Als PDF speichern</span>
     <kbd>Strg+M</kbd><span>Spiegeln</span><kbd>Strg+Umschalt+M</kbd><span>Kopfüber</span><kbd>Strg+Umschalt+R</kbd><span>90° drehen</span><kbd>Strg+R</kbd><span>Stil zurücksetzen</span>
     <kbd>Strg+1 / 2 / 3</kbd><span>Stencil / Original / Überlagerung</span><kbd>Strg + + / −</kbd><span>Vorschau zoomen</span>
-    <kbd>Strg+,</kbd><span>Einstellungen</span><kbd>F11</kbd><span>Vollbild</span><kbd>F1</kbd><span>Diese Hilfe</span>
+    <kbd>F2 / F3</kbd><span>Stencil-Editor / Collage</span><kbd>Strg+Mausrad</kbd><span>Zoomen</span><kbd>Strg+Umschalt+A</kbd><span>Zur Collage hinzufügen</span><kbd>Strg+Z / Y</kbd><span>Rückgängig / Wiederholen (Collage)</span><kbd>Entf, Pfeile</kbd><span>Motiv löschen / schieben</span><kbd>Strg+,</kbd><span>Einstellungen</span><kbd>F11</kbd><span>Vollbild</span><kbd>F1</kbd><span>Diese Hilfe</span>
   </div>
   <div style="margin-top:12px;text-align:right"><button class="pr" id="kClose">Schließen</button></div>
 </div></div>
@@ -344,7 +402,7 @@ function buildPdf(pages,pw,ph){
   pages.forEach((p,i)=>{
     const b=4+i*3,f=n=>n.toFixed(2);
     obj(b,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+f(pw)+" "+f(ph)+"] /Resources << /XObject << /Im0 "+(b+2)+" 0 R >> /Font << /F1 3 0 R >> >> /Contents "+(b+1)+" 0 R >>");
-    const c="q "+f(p.wpt)+" 0 0 "+f(p.hpt)+" "+f(p.x)+" "+f(p.y)+" cm /Im0 Do Q\n0.6 G 0.4 w "+f(p.x)+" "+f(p.y)+" "+f(p.wpt)+" "+f(p.hpt)+" re S\nBT /F1 8 Tf 0.35 g "+f(p.x)+" "+f(Math.max(8,p.y-12))+" Td ("+p.label+") Tj ET";
+    const c="q "+f(p.wpt)+" 0 0 "+f(p.hpt)+" "+f(p.x)+" "+f(p.y)+" cm /Im0 Do Q\n"+(p.noframe?"":"0.6 G 0.4 w "+f(p.x)+" "+f(p.y)+" "+f(p.wpt)+" "+f(p.hpt)+" re S\nBT /F1 8 Tf 0.35 g "+f(p.x)+" "+f(Math.max(8,p.y-12))+" Td ("+p.label+") Tj ET");
     obj(b+1,"<< /Length "+c.length+" >>\nstream\n"+c+"\nendstream");
     off[b+2]=pos;str((b+2)+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+p.pxw+" /Height "+p.pxh+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.jpg.length+" >>\nstream\n");push(p.jpg);str("\nendstream\nendobj\n");
   });
@@ -406,17 +464,17 @@ async function loadFile(f){
   src=c;srcName=(f.name||'stencil').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)||'stencil';
   P.mirror=false;P.flip=false;P.rot=0;syncUi();
   $('drop').hidden=true;$('holder').hidden=false;$('view').classList.add('has');
-  $('bPng').disabled=false;$('bPdf').disabled=false;$('bAi').disabled=!sampleApi;$('aiNote').hidden=true;
+  editing=null;$('editBan').hidden=true;zoom=1;$('zVal').textContent='100 %';$('bPng').disabled=false;$('bPdf').disabled=false;$('bToColl').disabled=false;$('bAi').disabled=!sampleApi;$('aiNote').hidden=true;
   appState();updSize(false);schedule();
 }
 const DESK=window.desktop||null;
-const openPick=()=>DESK?DESK.openImage():$('fPick').click();
+const openPick=()=>DESK?DESK.openImage(ws==='C'):$('fPick').click();
 $('bPick').onclick=openPick;$('hOpen').onclick=openPick;$('bCam').onclick=()=>$('fCam').click();if(DESK)$('bCam').hidden=true;
-$('fPick').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};$('fCam').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+$('fPick').multiple=true;$('fPick').onchange=e=>{const fs=[...e.target.files];if(ws==='C')fs.forEach(collAddFile);else loadFile(fs[0]);e.target.value=''};$('fCam').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
 let dragN=0;
 ['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();if(t==='dragenter'&&++dragN)document.body.classList.add('drag')}));
 document.addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;document.body.classList.remove('drag')}});
-document.addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('drag');const f=[...(e.dataTransfer?.files||[])].find(q=>/^image\//.test(q.type));if(f)loadFile(f);else if(e.dataTransfer?.files?.length)toast('Das ist keine Bilddatei.')});
+document.addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('drag');const f=[...(e.dataTransfer?.files||[])].find(q=>/^image\//.test(q.type));const fl=[...(e.dataTransfer?.files||[])].filter(q=>/^image\//.test(q.type));if(ws==='C')fl.forEach(collAddFile);else if(fl[0])loadFile(fl[0]);else if(e.dataTransfer?.files?.length)toast('Das ist keine Bilddatei.')});
 document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(q=>/^image\//.test(q.type));if(it){const f=it.getAsFile();if(f)loadFile(f)}});
 
 /* Größe */
@@ -444,8 +502,9 @@ function info(){
 
 /* Rendern */
 function pre(fw,fh){return P.rot%2?[fh,fw]:[fw,fh]}
-function runPipeline(fw,fh){
-  const [pw,ph]=pre(fw,fh),c=document.createElement('canvas');c.width=pw;c.height=ph;const x=c.getContext('2d',{willReadFrequently:true});
+function runPipeline(fw,fh){return runPipelineFor(src,P,fw,fh)}
+function runPipelineFor(src,P,fw,fh){
+  const [pw,ph]=(P.rot%2?[fh,fw]:[fw,fh]),c=document.createElement('canvas');c.width=pw;c.height=ph;const x=c.getContext('2d',{willReadFrequently:true});
   x.fillStyle='#fff';x.fillRect(0,0,pw,ph);x.imageSmoothingQuality='high';x.drawImage(src,0,0,pw,ph);
   const id=x.getImageData(0,0,pw,ph),g=toGray(id.data,pw*ph);
   const a=processStencil(g,pw,ph,P);return xform(a,pw,ph,P.mirror,P.flip,P.rot);
@@ -463,7 +522,7 @@ function drawOriginal(ctx,W,H){
 function schedule(){if(!src)return;clearTimeout(timer);$('view').classList.add('busy');timer=setTimeout(render,70)}
 function render(){
   if(!src)return;const my=++token;
-  const d=exportDims(),L=clamp(Math.round(1100*Math.max(1,zoom)),600,2400),a=finalAspect();
+  const d=exportDims(),L=clamp(Math.round(1100*Math.max(1,zoom)),600,3000),a=finalAspect();
   let fw,fh;if(a>=1){fw=L;fh=Math.round(L/a)}else{fh=L;fw=Math.round(L*a)}
   fw=Math.max(40,fw);fh=Math.max(40,fh);
   const r=runPipeline(fw,fh);if(my!==token)return;last=r;
@@ -473,7 +532,7 @@ function render(){
   layout();$('view').classList.remove('busy');
 }
 function layout(){
-  const h=$('holder'),box=$('view');const base=Math.max(200,box.clientWidth-2);
+  const h=$('holder'),box=$('view');const desk=matchMedia('(min-width:901px)').matches,aa=last?last.w/last.h:1;const base=Math.max(120,Math.min(box.clientWidth-2,desk?(box.clientHeight-2)*aa:1e9));
   const wcss=Math.round(base*zoom);h.style.width=wcss+'px';
   $('cvO').style.opacity=view==='V'?String($('ovA').value/100):'1';
   $('cvO').style.display=view==='S'?'none':'block';
@@ -486,7 +545,31 @@ function setView(v){view=v;$('tS').setAttribute('aria-pressed',String(v==='S'));
 $('tS').onclick=()=>setView('S');$('tO').onclick=()=>setView('O');$('tV').onclick=()=>setView('V');
 $('ovA').addEventListener('input',layout);$('pbg').addEventListener('change',layout);
 $('color').addEventListener('change',()=>{if(last){$('cvS').getContext('2d').clearRect(0,0,last.w,last.h);$('cvS').getContext('2d').drawImage(paintAlpha(last,$('color').value),0,0)}});
-$('zoom').addEventListener('change',()=>{zoom=parseFloat($('zoom').value);schedule();layout()});
+
+const ZMIN=0.2,ZMAX=8;let zoomT=0;
+function anchored(box,holder,relayout,ax,ay){
+  const r=holder.getBoundingClientRect(),fx=(ax-r.left)/r.width,fy=(ay-r.top)/r.height;
+  relayout();const r2=holder.getBoundingClientRect();
+  box.scrollLeft+=r2.left+fx*r2.width-ax;box.scrollTop+=r2.top+fy*r2.height-ay;
+}
+function setZoomS(z,ax,ay){
+  if(!src)return;z=clamp(z,ZMIN,ZMAX);if(Math.abs(z-zoom)<1e-4)return;
+  const box=$('view'),b=box.getBoundingClientRect();if(ax==null){ax=b.left+b.width/2;ay=b.top+b.height/2}
+  anchored(box,$('holder'),()=>{zoom=z;layout()},ax,ay);
+  $('zVal').textContent=Math.round(zoom*100)+' %';
+  clearTimeout(zoomT);zoomT=setTimeout(()=>{if(Math.max(1,zoom)*1100<=3000||true)schedule()},220);
+}
+$('zIn').onclick=()=>setZoomS(zoom*1.25);$('zOut').onclick=()=>setZoomS(zoom/1.25);$('zVal').onclick=()=>setZoomS(1);
+$('view').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZoomS(zoom*Math.exp(-e.deltaY*0.0016),e.clientX,e.clientY)},{passive:false});
+$('view').addEventListener('dblclick',()=>setZoomS(1));
+/* Verschieben mit gedrückter Maustaste */
+(()=>{const v=$('view');let st=null;
+  v.addEventListener('pointerdown',e=>{if(!src||(e.button!==0&&e.button!==1))return;if(v.scrollWidth<=v.clientWidth&&v.scrollHeight<=v.clientHeight)return;st={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop};v.setPointerCapture(e.pointerId);v.classList.add('panning');e.preventDefault()});
+  v.addEventListener('pointermove',e=>{if(!st)return;v.scrollLeft=st.l-(e.clientX-st.x);v.scrollTop=st.t-(e.clientY-st.y)});
+  const end=()=>{st=null;v.classList.remove('panning')};v.addEventListener('pointerup',end);v.addEventListener('pointercancel',end);
+  new ResizeObserver(()=>v.classList.toggle('pan',!!src&&(v.scrollWidth>v.clientWidth||v.scrollHeight>v.clientHeight))).observe(v);
+  v.addEventListener('scroll',()=>v.classList.toggle('pan',!!src&&(v.scrollWidth>v.clientWidth||v.scrollHeight>v.clientHeight)),{passive:true});
+})();
 window.addEventListener('resize',()=>{if(src)layout()});
 
 /* Export */
@@ -558,17 +641,18 @@ $('bAi').onclick=busyBtn($('bAi'),'Claude schaut hin …',async()=>{
 /* ===================== App: Verwerfen, Einstellungen, Menübefehle ===================== */
 const EXINFO0=$('exInfo').textContent;
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4500)}
-function appState(){$('hDiscard').hidden=!src;if(DESK)DESK.setHasImage(!!src)}
+function appState(){$('hDiscard').hidden=ws==='C'?!C.items.length:!src;if(DESK)DESK.setHasImage(ws==='C'?C.items.length>0:!!src)}
 function discard(){
+  if(ws==='C'){collDel();return}
   if(!src)return;
   clearTimeout(timer);token++;src=null;last=null;
   $('cvS').width=$('cvO').width=1;$('holder').hidden=true;$('holder').style.aspectRatio='';$('drop').hidden=false;
   $('view').classList.remove('has','busy');$('view').scrollTo(0,0);
   $('bPng').disabled=$('bPdf').disabled=$('bAi').disabled=true;$('aiNote').hidden=true;$('info').textContent='';$('exInfo').textContent=EXINFO0;
-  P.mirror=false;P.flip=false;P.rot=0;syncUi();setView('S');appState();toast('Bild verworfen. Du kannst ein neues Bild laden.');
+  editing=null;$('editBan').hidden=true;$('bToColl').disabled=true;P.mirror=false;P.flip=false;P.rot=0;zoom=1;$('zVal').textContent='100 %';syncUi();setView('S');appState();toast('Bild verworfen. Du kannst ein neues Bild laden.');
 }
 $('hDiscard').onclick=discard;
-if(DESK){DESK.onImage(img=>loadFile(new File([img.data],img.name,{type:img.type})))}
+if(DESK){DESK.onImage(img=>{const f=new File([img.data],img.name,{type:img.type});ws==='C'?collAddFile(f):loadFile(f)})}
 /* Einstellungen */
 const SD={theme:'system',dpi:300,paper:'A4',color:'#000000',preset:'fine',widthCm:10,autoUpdate:true,hwAccel:true};
 let SET=Object.assign({},SD);
@@ -582,7 +666,7 @@ async function saveSet(p){
 }
 function applyTheme(){const t=SET.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 function applyDefaults(){
-  $('dpi').value=String(SET.dpi);$('paper').value=SET.paper;$('color').value=SET.color;$('wcm').value=SET.widthCm;
+  $('dpi').value=String(SET.dpi);$('paper').value=SET.paper;$('color').value=SET.color;$('wcm').value=SET.widthCm;$('cDpi').value=String(SET.dpi);$('cColor').value=SET.color;if(!C.items.length){C.paper=SET.paper;}
   if(src){updSize(false);$('color').dispatchEvent(new Event('change'))}
 }
 function fillSet(){
@@ -608,12 +692,13 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){for(const m of ['setM','keyM','modal'])$(m).classList.remove('on');return}
   if(DESK)return; /* im Programm kommen die Kürzel aus der Menüleiste */
   const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(!c||/^(input|select|textarea)$/i.test(e.target.tagName))return;
-  const map={o:'open',w:'discard',s:e.shiftKey?'pdf':'png',',':'settings'};if(map[k]){e.preventDefault();runCmd(map[k])}
+  const map={o:'open',w:'discard',s:e.shiftKey?'pdf':'png',',':'settings',z:'undo',y:'redo',d:'coll-dup'};if(map[k]){e.preventDefault();runCmd(map[k])}
 });
 /* Menübefehle */
-const ZS=[1,1.5,2,3];
-function zoomBy(d){const i=ZS.indexOf(zoom),n=clamp((i<0?0:i)+d,0,ZS.length-1);$('zoom').value=String(ZS[n]);$('zoom').dispatchEvent(new Event('change'))}
 function runCmd(c){
+  if(c==='ws-S'||c==='ws-C'){setWs(c[3]);return}
+  if(c.startsWith('coll-')||c==='undo'||c==='redo'){collCmd(c);return}
+  if(ws==='C'){const m={png:'coll-png',pdf:'coll-pdf',mirror:'coll-mir',flip:'coll-flip',rot:'coll-r90','zoom-in':'zin','zoom-out':'zout','zoom-reset':'zfit'}[c];if(m){collCmd(m);return}}
   const need=['discard','png','pdf','reset','mirror','flip','rot','view-S','view-O','view-V','zoom-in','zoom-out','zoom-reset'];
   if(need.includes(c)&&!src)return;
   switch(c){
@@ -621,11 +706,264 @@ function runCmd(c){
     case 'png':if(!$('bPng').disabled)$('bPng').click();break;case 'pdf':if(!$('bPdf').disabled)$('bPdf').click();break;
     case 'reset':$('bReset').click();break;case 'mirror':$('bMir').click();break;case 'flip':$('bFlip').click();break;case 'rot':$('bRot').click();break;
     case 'view-S':setView('S');break;case 'view-O':setView('O');break;case 'view-V':setView('V');break;
-    case 'zoom-in':zoomBy(1);break;case 'zoom-out':zoomBy(-1);break;case 'zoom-reset':$('zoom').value='1';$('zoom').dispatchEvent(new Event('change'));break;
+    case 'zoom-in':zoomStep(1.25);break;case 'zoom-out':zoomStep(1/1.25);break;case 'zoom-reset':zoomStep(0);break;
     case 'settings':openSet();break;case 'shortcuts':$('keyM').classList.add('on');$('kClose').focus();break;
   }
 }
 if(DESK){DESK.onCommand(runCmd);$('sub').textContent='Vorlage rein, Tattoo-Stencil raus'}
+/* ===================== Collage ===================== */
+let ws='S',editing=null;
+const C={paper:'A4',land:false,margin:8,items:[],sel:null,frames:true,bar:true,snap:true,zoom:1,hist:[],fut:[],ppm:1,dpr:1,nid:1};
+const srcs=new Map();let sidN=1;
+const PKEYS=()=>[...Object.keys(DEF),'mirror','flip','rot'];
+const snapP=()=>{const o={};for(const k of PKEYS())o[k]=P[k];return o};
+const paperMm=()=>{const p=PAPER[C.paper];return C.land?[p[1],p[0]]:[p[0],p[1]]};
+const itemAsp=it=>it.P.rot%2?it.src.height/it.src.width:it.src.width/it.src.height;
+const itemH=it=>it.w/itemAsp(it);
+const cCol=()=>$('cColor').value;
+function snapshot(){return JSON.stringify({paper:C.paper,land:C.land,margin:C.margin,sel:C.sel,items:C.items.map(i=>({id:i.id,name:i.name,sid:i.sid,P:i.P,cx:i.cx,cy:i.cy,w:i.w,rot:i.rot}))})}
+function pushHist(b){C.hist.push(b);if(C.hist.length>80)C.hist.shift();C.fut=[]}
+function act(fn){const b=snapshot();fn();if(snapshot()!==b)pushHist(b);syncC();drawC();appState()}
+function restore(js){const o=JSON.parse(js);Object.assign(C,{paper:o.paper,land:o.land,margin:o.margin,sel:o.sel});C.items=o.items.map(i=>Object.assign({},i,{src:srcs.get(i.sid),ink:null,key:''}));syncC();drawC();inkSoon();appState()}
+function undo(){if(!C.hist.length)return;C.fut.push(snapshot());restore(C.hist.pop())}
+function redo(){if(!C.fut.length)return;C.hist.push(snapshot());restore(C.fut.pop())}
+const selItem=()=>C.items.find(i=>i.id===C.sel)||null;
+
+/* Hinzufügen */
+async function decodeToCanvas(f){
+  let bm;try{bm=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){try{bm=await createImageBitmap(f)}catch(e2){return null}}
+  const L=3000,sc=Math.min(1,L/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*sc));c.height=Math.max(1,Math.round(bm.height*sc));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();return c;
+}
+function addItem(cv,name,Pp,wmm){
+  const [pw,ph]=paperMm(),m=C.margin,asp=Pp.rot%2?cv.height/cv.width:cv.width/cv.height;
+  const maxW=Math.max(10,pw-2*m),maxH=Math.max(10,ph-2*m);
+  let w=wmm||Math.min(80,maxW*0.6);if(w>maxW)w=maxW;if(w/asp>maxH)w=maxH*asp;
+  const sid=sidN++;srcs.set(sid,cv);const n=C.items.length,off=(n%6)*9;
+  const it={id:C.nid++,sid,name:(name||'Motiv').slice(0,30),src:cv,P:Object.assign({},Pp),cx:clamp(pw/2+off-18,m+w/2,pw-m-w/2),cy:clamp(ph/2+off-18,m+w/asp/2,ph-m-w/asp/2),w,rot:0,ink:null,key:''};
+  act(()=>{C.items.push(it);C.sel=it.id});inkSoon();return it;
+}
+async function collAddFile(f){
+  if(!f||!/^image\//.test(f.type||'image/'))return;
+  const c=await decodeToCanvas(f);if(!c){toast('Dieses Bild kann nicht gelesen werden.');return}
+  if(ws!=='C')setWs('C');
+  addItem(c,(f.name||'Motiv').replace(/\.[^.]+$/,''),snapP());
+}
+function addCurrent(){
+  if(!src){toast('Im Stencil-Editor ist noch kein Bild geladen.');return}
+  const it=addItem(src,srcName,snapP(),clamp(parseFloat($('wcm').value)||10,1,80)*10);setWs('C');toast('„'+it.name+'“ zur Collage hinzugefügt.');
+}
+
+/* Vorschau-Ink (zwischengespeichert) */
+let inkT=0,inkBusy=false;
+const tier=()=>C.zoom>1.6?1800:900;
+const wantKey=it=>JSON.stringify(it.P)+'|'+tier()+'|'+cCol();
+function inkSoon(){clearTimeout(inkT);inkT=setTimeout(inkRun,30)}
+function inkRun(){
+  if(inkBusy)return;const it=C.items.find(i=>i.key!==wantKey(i));if(!it)return;inkBusy=true;
+  setTimeout(()=>{
+    try{const a=itemAsp(it),T=tier();let fw,fh;if(a>=1){fw=T;fh=Math.round(T/a)}else{fh=T;fw=Math.round(T*a)}
+      const r=runPipelineFor(it.src,it.P,Math.max(16,fw),Math.max(16,fh));it.ink=paintAlpha(r,cCol());it.key=wantKey(it)}catch(e){it.key=wantKey(it)}
+    inkBusy=false;drawC();inkRun();
+  },0);
+}
+
+/* Zeichnen */
+function drawItem(x,it,ink){
+  const h=itemH(it);x.save();x.translate(it.cx,it.cy);x.rotate(it.rot*Math.PI/180);
+  if(ink)x.drawImage(ink,-it.w/2,-h/2,it.w,h);else{x.fillStyle='#8882';x.fillRect(-it.w/2,-h/2,it.w,h)}
+  x.restore();
+}
+function drawExtras(x,pw,ph,items,pxScale){
+  if(C.frames){x.save();x.strokeStyle='#8a8a8a';x.lineWidth=0.25;x.setLineDash([1.6,1.2]);
+    for(const it of items){const h=itemH(it);x.save();x.translate(it.cx,it.cy);x.rotate(it.rot*Math.PI/180);x.strokeRect(-it.w/2-1.5,-h/2-1.5,it.w+3,h+3);x.restore()}x.restore()}
+  if(C.bar){const m=Math.max(C.margin,4),y=ph-Math.max(3,m/2);x.save();x.strokeStyle='#000';x.fillStyle='#000';x.lineWidth=0.35;x.beginPath();x.moveTo(m,y);x.lineTo(m+50,y);x.moveTo(m,y-1.5);x.lineTo(m,y+1.5);x.moveTo(m+50,y-1.5);x.lineTo(m+50,y+1.5);x.stroke();x.font='2.6px sans-serif';x.textBaseline='bottom';x.fillText('50 mm',m+52,y+1.3);x.restore()}
+}
+function drawC(){
+  const cv=$('cvC'),box=$('cview'),[pw,ph]=paperMm();
+  if(ws!=='C'||!box.clientWidth)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1),aw=Math.max(160,box.clientWidth-26),ah=Math.max(160,(matchMedia('(min-width:901px)').matches?box.clientHeight:700)-26);
+  const ppm=Math.min(aw/pw,ah/ph)*C.zoom,wc=Math.round(pw*ppm),hc=Math.round(ph*ppm),w=$('cwrap');
+  w.style.width=wc+'px';w.style.height=hc+'px';
+  const W=Math.round(wc*dpr),H=Math.round(hc*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  C.ppm=wc/pw;C.dpr=dpr;
+  const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.scale(W/pw,H/ph);
+  x.save();x.strokeStyle='#8886';x.lineWidth=0.25;x.setLineDash([1.5,1.5]);x.strokeRect(C.margin,C.margin,pw-2*C.margin,ph-2*C.margin);x.restore();
+  for(const it of C.items)drawItem(x,it,it.ink);
+  drawExtras(x,pw,ph,C.items);
+  const s=selItem();
+  if(s){const h=itemH(s),u=1/C.ppm;x.save();x.translate(s.cx,s.cy);x.rotate(s.rot*Math.PI/180);
+    x.strokeStyle='#6a3fc2';x.fillStyle='#fff';x.lineWidth=1.6*u;x.strokeRect(-s.w/2,-h/2,s.w,h);
+    x.beginPath();x.moveTo(0,-h/2);x.lineTo(0,-h/2-18*u);x.stroke();
+    for(const [px,py] of [[-1,-1],[1,-1],[1,1],[-1,1]]){x.beginPath();x.rect(px*s.w/2-4.5*u,py*h/2-4.5*u,9*u,9*u);x.fill();x.stroke()}
+    x.beginPath();x.arc(0,-h/2-18*u,5.5*u,0,7);x.fill();x.stroke();x.restore()}
+  $('chint').hidden=C.items.length>0;
+  $('cVal').textContent=Math.round(C.zoom*100)+' %';
+}
+/* Bedienfeld */
+function syncC(){
+  const [pw,ph]=paperMm();$('cPaper').value=C.paper;$('cOri').value=C.land?'l':'p';$('cMargin').value=C.margin;
+  const L=$('cList');L.textContent='';
+  C.items.slice().reverse().forEach(it=>{const b=document.createElement('button');b.className='layer';b.setAttribute('aria-pressed',String(it.id===C.sel));
+    const n=document.createElement('span');n.textContent=it.name;const d=document.createElement('span');d.className='hint';d.textContent=(it.w/10).toFixed(1).replace('.',',')+' cm';b.append(n,d);b.onclick=()=>{C.sel=it.id;syncC();drawC()};L.append(b)});
+  const s=selItem();$('cNoSel').hidden=!!s;$('cSelIn').hidden=!s;
+  if(s){$('cW').value=(s.w/10).toFixed(1);$('cH').value=(itemH(s)/10).toFixed(1).replace('.',',');$('cRot').value=s.rot;$('o_cRot').textContent=Math.round(s.rot)+'°'}
+  $('cUndo').disabled=!C.hist.length;$('cRedo').disabled=!C.fut.length;
+  $('cPng').disabled=$('cPdf').disabled=!C.items.length;$('cAddC').disabled=!src;
+  let area=0;for(const it of C.items)area+=it.w*itemH(it);
+  $('cInfo').textContent=C.items.length?C.items.length+(C.items.length===1?' Motiv':' Motive')+' auf '+C.paper+' '+(C.land?'quer':'hoch')+' · '+Math.round(area/(pw*ph)*100)+' % belegt':C.paper+' '+(C.land?'quer':'hoch')+' · '+pw+' × '+ph+' mm';
+  $('cStat').textContent=C.items.length?'Ziehen = verschieben · Ecke = Größe · Punkt oben = drehen · Entf = löschen · Strg+Mausrad = Zoom':'';
+}
+function collDel(){const s=selItem();if(!s)return;act(()=>{C.items=C.items.filter(i=>i!==s);C.sel=null});}
+function bbox(it){const a=it.rot*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),h=itemH(it);return [it.w*c+h*s,it.w*s+h*c]}
+function arrange(){
+  const [pw,ph]=paperMm(),m=C.margin,gap=5,iw=pw-2*m,ih=ph-2*m;if(!C.items.length)return;
+  const base=C.items.map(it=>({it,w:it.w,rot:it.rot}));
+  let k=1,pos=null;
+  for(let n=0;n<60;n++){
+    const list=base.map(b=>{const sw=b.it.w;b.it.w=b.w*k;const [bw,bh]=bbox(b.it);b.it.w=sw;return {b,bw,bh}}).sort((a,b)=>b.bh-a.bh);
+    let x=0,y=0,rowH=0,ok=true;const res=[];
+    for(const q of list){if(q.bw>iw){ok=false;break}if(x+q.bw>iw){x=0;y+=rowH+gap;rowH=0}res.push([q,x,y]);x+=q.bw+gap;rowH=Math.max(rowH,q.bh)}
+    if(ok&&y+rowH<=ih){pos={res,used:y+rowH};break}k*=0.94;
+  }
+  if(!pos){toast('Die Motive passen nicht auf das Blatt.');return}
+  const off=0;
+  for(const [q,x,y] of pos.res){q.b.it.w=q.b.w*k;q.b.it.cx=m+x+q.bw/2;q.b.it.cy=m+off+y+q.bh/2}
+  if(k<1)toast('Motive wurden auf '+Math.round(k*100)+' % verkleinert, damit alles passt.');
+}
+const bindN=(id,fn)=>$(id).addEventListener('input',fn);
+function applySel(fn){const s=selItem();if(!s)return;act(()=>fn(s));inkSoon()}
+$('cW').addEventListener('change',()=>applySel(s=>{s.w=clamp(parseFloat($('cW').value)||s.w/10,0.5,80)*10}));
+$('cRot').addEventListener('input',()=>{const s=selItem();if(!s)return;if(!$('cRot').dataset.b){$('cRot').dataset.b=snapshot()}s.rot=parseFloat($('cRot').value);$('o_cRot').textContent=Math.round(s.rot)+'°';drawC()});
+$('cRot').addEventListener('change',()=>{const b=$('cRot').dataset.b;delete $('cRot').dataset.b;if(b&&b!==snapshot()){pushHist(b)}syncC()});
+$('cMir').onclick=()=>applySel(s=>{s.P.mirror=!s.P.mirror});$('cFlip').onclick=()=>applySel(s=>{s.P.flip=!s.P.flip});
+$('cR90').onclick=()=>applySel(s=>{const h=itemH(s);s.P.rot=(s.P.rot+1)%4;/* Breite bleibt, Höhe ergibt sich aus Seitenverhältnis */});
+$('cCH').onclick=()=>applySel(s=>{s.cx=paperMm()[0]/2});$('cCV').onclick=()=>applySel(s=>{s.cy=paperMm()[1]/2});
+$('cFront').onclick=()=>applySel(s=>{C.items=C.items.filter(i=>i!==s);C.items.push(s)});$('cBack').onclick=()=>applySel(s=>{C.items=C.items.filter(i=>i!==s);C.items.unshift(s)});
+function dup(){const s=selItem();if(!s)return;act(()=>{const n=Object.assign({},s,{id:C.nid++,P:Object.assign({},s.P),cx:s.cx+8,cy:s.cy+8,name:s.name});C.items.push(n);C.sel=n.id});inkSoon()}
+$('cDup').onclick=dup;$('cDel').onclick=collDel;
+$('cAddF').onclick=()=>DESK?DESK.openImage(true):$('fPick').click();$('cAddC').onclick=addCurrent;$('bToColl').onclick=addCurrent;
+$('cArr').onclick=()=>{act(arrange);inkSoon()};
+$('cClear').onclick=()=>{if(!C.items.length)return;if(confirm('Alle Motive aus der Collage entfernen? (Rückgängig mit Strg+Z)'))act(()=>{C.items=[];C.sel=null})};
+$('cPaper').onchange=()=>act(()=>{C.paper=$('cPaper').value});$('cOri').onchange=()=>act(()=>{C.land=$('cOri').value==='l'});
+$('cMargin').onchange=()=>act(()=>{C.margin=clamp(parseFloat($('cMargin').value)||0,0,40)});
+for(const [id,k] of [['cFrames','frames'],['cBar','bar'],['cSnap','snap']])$(id).onchange=()=>{C[k]=$(id).checked;drawC()};
+$('cColor').onchange=()=>{inkSoon();drawC()};
+$('cUndo').onclick=undo;$('cRedo').onclick=redo;
+/* Bearbeiten im Stencil-Editor */
+$('cEdit').onclick=()=>{
+  const s=selItem();if(!s)return;editing=s;
+  src=s.src;srcName=s.name;Object.assign(P,s.P);pk='';
+  $('drop').hidden=true;$('holder').hidden=false;$('view').classList.add('has');$('bPng').disabled=$('bPdf').disabled=$('bToColl').disabled=false;$('bAi').disabled=!sampleApi;
+  zoom=1;$('zVal').textContent='100 %';syncUi();$('wcm').value=(s.w/10).toFixed(1);updSize(false);$('editBan').hidden=false;setWs('S');schedule();
+};
+$('eOk').onclick=()=>{
+  const s=editing;if(!s)return;const b=snapshot();
+  if(!C.items.includes(s)){toast('Das Motiv gibt es in der Collage nicht mehr.');$('editBan').hidden=true;editing=null;return}
+  s.P=snapP();s.w=clamp(parseFloat($('wcm').value)||s.w/10,0.5,80)*10;s.key='';
+  if(snapshot()!==b)pushHist(b);editing=null;$('editBan').hidden=true;setWs('C');inkSoon();toast('Änderung übernommen.');
+};
+$('eNo').onclick=()=>{editing=null;$('editBan').hidden=true;setWs('C')};
+/* Zeigerbedienung */
+(()=>{
+  const cv=$('cvC');let st=null;
+  const mm=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/C.ppm,(e.clientY-r.top)/C.ppm]};
+  const loc=(it,px,py)=>{const a=it.rot*Math.PI/180,dx=px-it.cx,dy=py-it.cy;return [dx*Math.cos(a)+dy*Math.sin(a),-dx*Math.sin(a)+dy*Math.cos(a)]};
+  function handleAt(it,px,py){const [lx,ly]=loc(it,px,py),h=itemH(it),u=1/C.ppm;
+    if(Math.hypot(lx,ly+h/2+18*u)<9*u)return 'rot';
+    for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]])if(Math.abs(lx-sx*it.w/2)<8*u&&Math.abs(ly-sy*h/2)<8*u)return 'size';
+    return null}
+  const hit=(px,py)=>{for(let i=C.items.length-1;i>=0;i--){const it=C.items[i],[lx,ly]=loc(it,px,py);if(Math.abs(lx)<=it.w/2&&Math.abs(ly)<=itemH(it)/2)return it}return null};
+  cv.addEventListener('pointerdown',e=>{
+    if(e.button===1){const b=$('cview');st={mode:'pan',x:e.clientX,y:e.clientY,l:b.scrollLeft,t:b.scrollTop};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
+    if(e.button!==0)return;const [px,py]=mm(e);let it=selItem(),mode=null;
+    if(it){const hh=handleAt(it,px,py);if(hh)mode=hh}
+    if(!mode){it=hit(px,py);if(it){C.sel=it.id;mode='move'}else{C.sel=null}}
+    syncC();drawC();if(!mode||!it){return}
+    st={mode,it,before:snapshot(),px,py,cx:it.cx,cy:it.cy,w:it.w,d0:Math.hypot(px-it.cx,py-it.cy)||1};cv.setPointerCapture(e.pointerId);e.preventDefault();
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!st){const it=selItem(),[px,py]=mm(e);let c='default';if(it){const hh=handleAt(it,px,py);if(hh==='rot')c='crosshair';else if(hh==='size')c='nwse-resize';else if(hit(px,py)===it)c='move'}else if(hit(px,py))c='move';cv.style.cursor=c;return}
+    if(st.mode==='pan'){const b=$('cview');b.scrollLeft=st.l-(e.clientX-st.x);b.scrollTop=st.t-(e.clientY-st.y);return}
+    const [px,py]=mm(e),it=st.it,[pw,ph]=paperMm();
+    if(st.mode==='move'){
+      let cx=st.cx+px-st.px,cy=st.cy+py-st.py;
+      if(C.snap){const [bw,bh]=bbox(it),th=7/C.ppm,m=C.margin,
+        sx=[[m+bw/2],[pw-m-bw/2],[pw/2]],sy=[[m+bh/2],[ph-m-bh/2],[ph/2]];
+        for(const [t] of sx)if(Math.abs(cx-t)<th){cx=t;break}for(const [t] of sy)if(Math.abs(cy-t)<th){cy=t;break}}
+      it.cx=cx;it.cy=cy;
+    }else if(st.mode==='size'){const d=Math.hypot(px-it.cx,py-it.cy);it.w=clamp(st.w*d/st.d0,4,pw*3)}
+    else if(st.mode==='rot'){let a=Math.atan2(py-it.cy,px-it.cx)*180/Math.PI+90;if(a>180)a-=360;if(a<-180)a+=360;
+      if(e.shiftKey||C.snap){const n=Math.round(a/15)*15;if(e.shiftKey||Math.abs(a-n)<4)a=n}it.rot=Math.round(a*10)/10}
+    drawC();
+  });
+  const end=()=>{if(!st)return;const s=st;st=null;if(s.mode==='pan')return;if(snapshot()!==s.before){pushHist(s.before);if(s.mode==='size')inkSoon()}syncC();drawC()};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  $('cview').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZoomC(C.zoom*Math.exp(-e.deltaY*0.0016),e.clientX,e.clientY)},{passive:false});
+})();
+function setZoomC(z,ax,ay){
+  z=clamp(z,0.3,6);if(Math.abs(z-C.zoom)<1e-4)return;const box=$('cview'),b=box.getBoundingClientRect();if(ax==null){ax=b.left+b.width/2;ay=b.top+b.height/2}
+  const old=tier();anchored(box,$('cwrap'),()=>{C.zoom=z;drawC()},ax,ay);if(tier()!==old)inkSoon();
+}
+$('cIn').onclick=()=>setZoomC(C.zoom*1.25);$('cOut').onclick=()=>setZoomC(C.zoom/1.25);$('cVal').onclick=()=>setZoomC(1);
+window.addEventListener('resize',()=>{if(ws==='C')drawC()});
+/* Export */
+async function collRender(){
+  const [pw,ph]=paperMm();let ppmm=(parseInt($('cDpi').value,10)||300)/25.4;const cap=5000;if(Math.max(pw,ph)*ppmm>cap)ppmm=cap/Math.max(pw,ph);
+  const c=document.createElement('canvas');c.width=Math.round(pw*ppmm);c.height=Math.round(ph*ppmm);const x=c.getContext('2d');
+  const tr=$('cTransp').checked;if(!tr){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}
+  x.scale(c.width/pw,c.height/ph);
+  for(const it of C.items){
+    let fw=Math.max(8,Math.round(it.w*ppmm)),fh=Math.max(8,Math.round(itemH(it)*ppmm));const k=Math.min(1,3600/Math.max(fw,fh));fw=Math.round(fw*k);fh=Math.round(fh*k);
+    await new Promise(r=>setTimeout(r,10));
+    drawItem(x,it,paintAlpha(runPipelineFor(it.src,it.P,fw,fh),cCol()));
+  }
+  drawExtras(x,pw,ph,C.items);
+  return {c,pw,ph,eff:Math.round(c.width/pw*25.4)};
+}
+const cname=ext=>'collage-'+C.paper+(C.land?'-quer':'')+'.'+ext;
+$('cPng').onclick=busyBtn($('cPng'),'Berechne …',async()=>{
+  if(!C.items.length)return;const {c,eff}=await collRender(),b=await blobOf(c,'image/png');if(!b){$('cEx').textContent='Export fehlgeschlagen. Wähle eine kleinere Auflösung.';return}
+  const out=new Blob([pngWithDpi(await b.arrayBuffer(),eff)],{type:'image/png'});
+  if(!(await save(cname('png'),out,'image/png'))){$('mImg').src=URL.createObjectURL(out);$('modal').classList.add('on')}
+  else $('cEx').textContent='PNG gespeichert ('+eff+' dpi).';
+});
+$('cPdf').onclick=busyBtn($('cPdf'),'Berechne …',async()=>{
+  if(!C.items.length)return;const prev=$('cTransp').checked;$('cTransp').checked=false;let r;try{r=await collRender()}finally{$('cTransp').checked=prev}
+  const jb=await blobOf(r.c,'image/jpeg',0.93),jpg=new Uint8Array(await jb.arrayBuffer()),wpt=r.pw*72/25.4,hpt=r.ph*72/25.4;
+  const pdf=buildPdf([{jpg,pxw:r.c.width,pxh:r.c.height,wpt,hpt,x:0,y:0,label:'',noframe:true}],wpt,hpt);
+  const out=new Blob([pdf],{type:'application/pdf'});
+  if(!(await save(cname('pdf'),out,'application/pdf')))$('cEx').textContent='Hier ist kein Download möglich.';
+  else $('cEx').textContent='PDF erstellt. Beim Drucken „Tatsächliche Größe“ / 100 % wählen.';
+});
+/* Arbeitsbereich */
+function setWs(w){
+  ws=w;const c=w==='C';
+  $('stageS').hidden=c;$('panS').hidden=c;$('stageC').hidden=!c;$('panC').hidden=!c;
+  $('wsS').setAttribute('aria-pressed',String(!c));$('wsC').setAttribute('aria-pressed',String(c));
+  appState();syncC();if(c){requestAnimationFrame(()=>{drawC();inkSoon()})}else if(src)requestAnimationFrame(layout);
+}
+$('wsS').onclick=()=>setWs('S');$('wsC').onclick=()=>setWs('C');
+function zoomStep(f){if(ws==='C')setZoomC(f?C.zoom*f:1);else setZoomS(f?zoom*f:1)}
+function collCmd(c){
+  switch(c){
+    case 'coll-add-current':addCurrent();break;case 'coll-add-files':setWs('C');if(DESK)DESK.openImage(true);else $('fPick').click();break;
+    case 'coll-arrange':setWs('C');$('cArr').click();break;case 'coll-dup':dup();break;case 'coll-del':collDel();break;case 'coll-clear':$('cClear').click();break;
+    case 'coll-png':$('cPng').click();break;case 'coll-pdf':$('cPdf').click();break;
+    case 'coll-mir':$('cMir').click();break;case 'coll-flip':$('cFlip').click();break;case 'coll-r90':$('cR90').click();break;
+    case 'zin':setZoomC(C.zoom*1.25);break;case 'zout':setZoomC(C.zoom/1.25);break;case 'zfit':setZoomC(1);break;
+    case 'undo':if(ws==='C')undo();break;case 'redo':if(ws==='C')redo();break;
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(ws!=='C'||/^(input|select|textarea)$/i.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;
+  const s=selItem();if(!s)return;
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();collDel()}
+  const d=e.shiftKey?5:1,mv={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key];
+  if(mv){e.preventDefault();act(()=>{s.cx+=mv[0];s.cy+=mv[1]})}
+});
+
 (async()=>{
   await loadSet();applyTheme();applyDefaults();
   buildChips();drawMine();applyVals((PRESETS[SET.preset]||PRESETS.fine).v,PRESETS[SET.preset]?SET.preset:'fine');appState();

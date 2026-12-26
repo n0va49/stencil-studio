@@ -28,3 +28,8 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 - **Einstellungen:** Standard-Auflösung, -Papier, -Linienfarbe, -Breite, -Stil, Auto-Update, Hardware-Beschleunigung (Strg+,).
 - **Hilfe:** Nach Updates suchen, Tastenkürzel (F1), Projektseite.
 - Bilder lassen sich auch per Doppelklick-Argument öffnen (`Stencil Studio.exe bild.png`), Fenstergröße wird gemerkt.
+
+## Zoom & Collage (ab 1.0.3)
+
+- **Zoom:** Strg+Mausrad (zum Mauszeiger hin), +/−-Knöpfe, Klick auf die Prozentzahl oder Doppelklick = einpassen; Ziehen mit der Maus verschiebt den Ausschnitt.
+- **Collage** (Reiter oben, F3): mehrere Motive auf A4/A3/A5/Letter anordnen – verschieben, skalieren, drehen, spiegeln, Ebenen, Auto-Anordnen, Schnittrahmen, 50-mm-Prüfbalken, Rückgängig/Wiederholen, PNG- und PDF-Export in Originalgröße.

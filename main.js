@@ -44,13 +44,14 @@ async function sendImageFile(file) {
     return img;
   } catch (e) { dialog.showMessageBox(win, { type: 'error', title: 'Stencil Studio', message: 'Das Bild konnte nicht geöffnet werden.', detail: String(e.message || e) }); return false; }
 }
-async function pickImage() {
+async function pickImage(multi) {
   const c = loadCfg();
-  const r = await dialog.showOpenDialog(win, { title: 'Vorlage öffnen', defaultPath: c.lastDir || app.getPath('pictures'), properties: ['openFile'],
+  const r = await dialog.showOpenDialog(win, { title: 'Vorlage öffnen', defaultPath: c.lastDir || app.getPath('pictures'), properties: multi ? ['openFile', 'multiSelections'] : ['openFile'],
     filters: [{ name: 'Bilder', extensions: IMG_EXT }, { name: 'Alle Dateien', extensions: ['*'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   patchCfg({ lastDir: path.dirname(r.filePaths[0]) });
-  return sendImageFile(r.filePaths[0]);
+  let last = null; for (const f of r.filePaths) last = await sendImageFile(f);
+  return last;
 }
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('cfg:get', () => publicCfg());
@@ -60,7 +61,7 @@ ipcMain.handle('cfg:set', (_e, p) => {
   patchCfg(ok); applyCfg(); return publicCfg();
 });
 ipcMain.handle('cfg:reset', () => { const keep = loadCfg(); saveCfg(Object.assign({}, DEFAULTS, { lastDir: keep.lastDir, bounds: keep.bounds, lastCheck: keep.lastCheck })); applyCfg(); return publicCfg(); });
-ipcMain.handle('img:open', async () => { const r = await pickImage(); return r ? { ok: true } : { ok: false }; });
+ipcMain.handle('img:open', async (_e, multi) => { const r = await pickImage(!!multi); return r ? { ok: true } : { ok: false }; });
 ipcMain.handle('file:save', async (_e, name, data) => {
   const c = loadCfg();
   const safe = String(name || 'stencil').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
@@ -119,7 +120,9 @@ function buildMenu() {
   const radio = (label, key, val) => ({ label, type: 'radio', checked: cfg[key] === val, click: () => { patchCfg({ [key]: val }); applyCfg(); } });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: '&Datei', submenu: [
-      { label: 'Bild &öffnen …', accelerator: 'CmdOrCtrl+O', click: pickImage },
+      { label: 'Bild &öffnen …', accelerator: 'CmdOrCtrl+O', click: () => pickImage(false) },
+      I('&Zur Collage hinzufügen', 'CmdOrCtrl+Shift+A', 'coll-add-current'),
+      I('Bilder zur Collage hinzufügen …', 'CmdOrCtrl+Shift+O', 'coll-add-files'),
       { label: 'Bild aus &Zwischenablage einfügen', accelerator: 'CmdOrCtrl+Shift+V', click: () => {
           const im = clipboard.readImage();
           if (im.isEmpty()) return dialog.showMessageBox(win, { type: 'info', title: 'Stencil Studio', message: 'In der Zwischenablage ist kein Bild.', buttons: ['OK'] });
@@ -133,6 +136,7 @@ function buildMenu() {
       { label: '&Beenden', accelerator: 'Alt+F4', role: 'quit' }
     ] },
     { label: '&Bearbeiten', submenu: [
+      I('&Rückgängig (Collage)', 'CmdOrCtrl+Z', 'undo'), I('&Wiederholen (Collage)', 'CmdOrCtrl+Y', 'redo'), { type: 'separator' },
       I('Stil auf Standard &zurücksetzen', 'CmdOrCtrl+R', 'reset', needImg),
       { type: 'separator' },
       I('&Spiegeln', 'CmdOrCtrl+M', 'mirror', needImg),
@@ -140,14 +144,18 @@ function buildMenu() {
       I('90° &drehen', 'CmdOrCtrl+Shift+R', 'rot', needImg)
     ] },
     { label: '&Ansicht', submenu: [
+      I('Stencil-&Editor', 'F2', 'ws-S'), I('&Collage', 'F3', 'ws-C'), { type: 'separator' },
       I('&Stencil', 'CmdOrCtrl+1', 'view-S', needImg), I('&Original', 'CmdOrCtrl+2', 'view-O', needImg), I('&Überlagerung', 'CmdOrCtrl+3', 'view-V', needImg),
       { type: 'separator' },
-      I('Vorschau &vergrößern', 'CmdOrCtrl+Plus', 'zoom-in', needImg), I('Vorschau &verkleinern', 'CmdOrCtrl+-', 'zoom-out', needImg), I('Vorschau &100 %', 'CmdOrCtrl+0', 'zoom-reset', needImg),
+      I('Vorschau &vergrößern', 'CmdOrCtrl+Plus', 'zoom-in'), I('Vorschau &verkleinern', 'CmdOrCtrl+-', 'zoom-out'), I('Vorschau &einpassen', 'CmdOrCtrl+0', 'zoom-reset'),
       { type: 'separator' },
       { label: '&Design', submenu: [radio('Wie Windows', 'theme', 'system'), radio('Hell', 'theme', 'light'), radio('Dunkel', 'theme', 'dark')] },
       { label: 'Programm-&Zoom', submenu: [
         { label: 'Größer', accelerator: 'CmdOrCtrl+Shift+Plus', role: 'zoomIn' }, { label: 'Kleiner', accelerator: 'CmdOrCtrl+Shift+-', role: 'zoomOut' }, { label: 'Normal', role: 'resetZoom' }] },
       { label: '&Vollbild', accelerator: 'F11', role: 'togglefullscreen' }
+    ] },
+    { label: 'C&ollage', submenu: [
+      I('Automatisch &anordnen', 'CmdOrCtrl+Shift+L', 'coll-arrange'), I('Motiv &duplizieren', 'CmdOrCtrl+D', 'coll-dup'), I('Motiv &löschen', null, 'coll-del'), { type: 'separator' }, I('Collage &leeren', null, 'coll-clear')
     ] },
     { label: '&Einstellungen', submenu: [
       I('&Einstellungen …', 'CmdOrCtrl+,', 'settings'),

@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('desktop', {
   getSettings: () => ipcRenderer.invoke('cfg:get'),
   setSettings: p => ipcRenderer.invoke('cfg:set', p),
   resetSettings: () => ipcRenderer.invoke('cfg:reset'),
-  openImage: () => ipcRenderer.invoke('img:open'),
+  openImage: multi => ipcRenderer.invoke('img:open', !!multi),
   saveFile: (name, data) => ipcRenderer.invoke('file:save', name, data),
   setHasImage: b => ipcRenderer.send('state:image', !!b),
   checkUpdates: () => ipcRenderer.send('update:check'),
