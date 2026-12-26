@@ -12,6 +12,11 @@ contextBridge.exposeInMainWorld('desktop', {
   onCommand: cb => ipcRenderer.on('cmd', (_e, name) => cb(name)),
   autosave: t => ipcRenderer.send('proj:autosave', t),
   getAutosave: () => ipcRenderer.invoke('proj:autosave-get'),
+  fontsList: () => ipcRenderer.invoke('fonts:list'),
+  fontsSave: (meta, bufs) => ipcRenderer.invoke('fonts:save', meta, bufs),
+  fontsRemove: id => ipcRenderer.invoke('fonts:remove', id),
+  fontsCatalog: force => ipcRenderer.invoke('fonts:catalog', !!force),
+  fontsInstall: f => ipcRenderer.invoke('fonts:install', f),
   onProject: cb => ipcRenderer.on('proj:load', (_e, p) => cb(p)),
   onImage: cb => ipcRenderer.on('img:load', (_e, img) => cb(img)),
   onSettings: cb => ipcRenderer.on('cfg:changed', (_e, c) => cb(c))

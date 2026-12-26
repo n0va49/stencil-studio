@@ -14,7 +14,8 @@
       "updater.js",
       "index.html",
       "icon.png",
-      "package.json"
+      "package.json",
+      "fonts/**/*"
     ],
     "win": {
       "icon": "icon.png",

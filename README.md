@@ -47,3 +47,11 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 - **Druck kräftiger:** verstärkt Linien beim Export um bis zu 0,6 mm.
 - **Auf Haut probieren (F4):** Stencil oder Collage auf ein Körperfoto legen und als PNG speichern.
 - **Projekte:** Datei → Projekt speichern/öffnen (`.stencil`, Doppelklick öffnet), automatische Wiederherstellung nach einem Absturz.
+
+## Schriftbibliothek (ab 1.0.4)
+
+- **Menü Einstellungen → Schriftbibliothek** (Strg+Umschalt+F) oder im Text-Werkzeug auf die Schriftart klicken.
+- **50 mitgelieferte Schriften** (Sans, Serif, Schreibschrift, Display, Gotisch, Mono), alle frei nutzbar (SIL OFL / Apache / UFL, Lizenztexte in `fonts/LICENSES.txt`), plus Windows-Systemschriften. Latin-Zeichensatz (inkl. ä ö ü ß €).
+- **Online-Katalog:** durchsuchbare Liste freier Google-Fonts über die öffentliche Fontsource-Datenbank, mit Live-Vorschau; „Installieren“ lädt die Schrift dauerhaft in den Programmordner (nur api.fontsource.org / cdn.jsdelivr.net, nur bei Klick).
+- **Eigene Schriften importieren:** TTF, OTF, WOFF, WOFF2 per Button oder Drag & Drop; sie bleiben gespeichert, Lizenz prüfst du selbst.
+- Projekte (`.stencil`) speichern nur den Schriftnamen; fehlt die Schrift auf einem anderen Rechner, kommt ein Hinweis und eine Ersatzschrift.

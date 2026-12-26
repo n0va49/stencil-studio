@@ -92,6 +92,20 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 .chint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#777;pointer-events:none;padding:20px;font-size:14px}
 .ver{font-size:11px;color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:2px;font-weight:500}
 #brush{position:fixed;border:1.5px solid var(--ac);border-radius:50%;pointer-events:none;z-index:40;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #fff8;display:none}
+.fm .box{max-width:760px}
+.fm .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.fm .bar input[type=text]{flex:1;min-width:140px}
+.fm .list{border:1px solid var(--bd);border-radius:8px;height:min(52vh,430px);overflow:auto;background:var(--bg)}
+.fm .row{display:flex;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--bd);cursor:pointer}
+.fm .row:hover{background:var(--ac2)}.fm .row[aria-selected=true]{background:var(--ac2);outline:2px solid var(--ac);outline-offset:-2px}
+.fm .nm{width:150px;flex:none;font-size:12px;color:var(--mu);line-height:1.25;overflow:hidden}
+.fm .nm b{display:block;color:var(--tx);font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .sm2{flex:1;min-width:0;font-size:26px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+.fm .tag{font-size:10.5px;border:1px solid var(--bd2);border-radius:99px;padding:0 7px;color:var(--mu);flex:none}
+.fm .empty{padding:24px;text-align:center;color:var(--mu)}
+#fontPick{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+#fontPick .fn{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm.drag .list{outline:2px dashed var(--ac)}
 .ctx{position:fixed;z-index:80;min-width:230px;background:var(--card);border:1px solid var(--bd2);border-radius:8px;box-shadow:0 8px 28px #0004;padding:4px;font-size:13px}
 .ctx button{display:flex;width:100%;border:0;background:transparent;text-align:left;border-radius:5px;min-height:28px;padding:3px 10px;justify-content:space-between;align-items:center;gap:18px}
 .ctx button:hover:not(:disabled){background:var(--ac2);color:var(--ac)}
@@ -333,6 +347,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
     </div>
     <div class="f"><label for="sPreset">Standard-Stil</label><select id="sPreset"></select></div>
     <label class="chk"><input type="checkbox" id="sAOL"> Neue Bilder automatisch als Line-Art optimieren</label>
+    <div><button type="button" id="sFonts">Schriftbibliothek öffnen …</button></div>
     <div id="sDesk" class="grid" hidden>
       <label class="chk"><input type="checkbox" id="sAuto"> Beim Start automatisch nach Updates suchen</label>
       <label class="chk"><input type="checkbox" id="sHw"> Hardware-Beschleunigung nutzen (Neustart nötig)</label>
@@ -357,15 +372,26 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
   <h2>Text einfügen</h2>
   <div class="grid">
     <div class="f"><label for="tText">Text</label><textarea id="tText" rows="2" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 10px" placeholder="z. B. Carpe Diem"></textarea></div>
-    <div class="f"><label for="tFont">Schriftart</label><select id="tFont">
-      <option value="'Segoe UI',Arial,sans-serif">Segoe UI (Sans)</option><option value="Georgia,'Times New Roman',serif">Georgia (Serif)</option><option value="Impact,'Arial Black',sans-serif">Impact (Fett)</option><option value="'Courier New',monospace">Courier (Schreibmaschine)</option>
-      <option value="'Segoe Script','Brush Script MT',cursive">Segoe Script (Schreibschrift)</option><option value="'Lucida Calligraphy','Apple Chancery',cursive">Lucida Calligraphy</option><option value="'Old English Text MT','UnifrakturCook',serif">Old English (Fraktur)</option><option value="'Ink Free','Comic Sans MS',cursive">Ink Free (Handschrift)</option></select></div>
+    <div class="f"><div class="l">Schriftart</div><input type="hidden" id="tFont" value="'Segoe UI',Arial,sans-serif"><button type="button" id="fontPick" aria-haspopup="dialog"><span class="fn" id="fontPickN">Segoe UI</span><span class="hint">Bibliothek …</span></button></div>
     <div class="row2"><label class="chk"><input type="checkbox" id="tBold"> Fett</label><label class="chk"><input type="checkbox" id="tItal"> Kursiv</label></div>
     <div class="f"><label for="tSize">Größe <output id="o_tSize">40</output></label><input type="range" id="tSize" min="6" max="250" value="40"></div>
     <div class="f"><label for="tAng">Drehung <output id="o_tAng">0°</output></label><input type="range" id="tAng" min="-180" max="180" value="0"></div>
     <div id="tPrev" style="border:1px dashed var(--bd2);border-radius:8px;padding:10px;text-align:center;min-height:60px;overflow:hidden;background:#fff;color:#000"></div>
   </div>
   <div class="foot"><button id="tNo">Abbrechen</button><button class="pr" id="tOk">Einfügen</button></div>
+</div></div>
+<div class="modal fm" id="fontM" role="dialog" aria-modal="true" aria-label="Schriftbibliothek"><div class="box">
+  <h2>Schriftbibliothek</h2>
+  <div class="tabs" style="margin-bottom:8px;display:inline-flex"><button type="button" id="fmT1" aria-pressed="true">Installiert</button><button type="button" id="fmT2" aria-pressed="false">Online-Katalog</button></div>
+  <div class="bar">
+    <input type="text" id="fmQ" placeholder="Schrift suchen …" aria-label="Schrift suchen">
+    <input type="text" id="fmTxt" placeholder="Vorschautext" aria-label="Vorschautext" style="max-width:200px">
+  </div>
+  <div class="bar" id="fmCats"></div>
+  <div class="list" id="fmList" role="listbox" aria-label="Schriften"></div>
+  <div class="hint" id="fmInfo" style="margin-top:6px"></div>
+  <div class="foot"><span><button type="button" id="fmImp">Eigene Schrift importieren …</button> <button type="button" id="fmRm" class="sm" hidden>Entfernen</button></span><span><button type="button" id="fmNo">Schließen</button> <button type="button" class="pr" id="fmOk">Wählen</button></span></div>
+  <input type="file" id="fmFile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
 </div></div>
 <input type="file" id="fProj" accept=".stencil,application/json" hidden>
 <div id="toast" role="status"></div>
@@ -574,7 +600,7 @@ function applyEdits(c,eds,color){
   if(!eds||!eds.length)return c;const x=c.getContext('2d'),W=c.width,H=c.height,L=Math.max(W,H);
   for(const e of eds){
     if(e.t==='x'){x.save();x.globalCompositeOperation='source-over';x.fillStyle=color;const fs=Math.max(4,e.fs/1000*L),m=e.m||[1,0,0,1];
-      x.translate(e.x*W,e.y*H);x.transform(m[0],m[2],m[1],m[3],0,0);x.rotate((e.ang||0)*Math.PI/180);x.font=(e.i?'italic ':'')+(e.b?'bold ':'')+fs+'px '+e.f;x.textAlign='center';x.textBaseline='middle';
+      x.translate(e.x*W,e.y*H);x.transform(m[0],m[2],m[1],m[3],0,0);x.rotate((e.ang||0)*Math.PI/180);ensureFont(e.f,e.b);x.font=(e.i?'italic ':'')+(e.b?'bold ':'')+fs+'px '+e.f;x.textAlign='center';x.textBaseline='middle';
       const ln=String(e.tx).split('\n');ln.forEach((t,i)=>x.fillText(t,0,(i-(ln.length-1)/2)*fs*1.15));x.restore();continue}
     x.save();x.lineCap='round';x.lineJoin='round';x.lineWidth=Math.max(1,e.s/1000*L);
     if(e.t==='e'){x.globalCompositeOperation='destination-out';x.strokeStyle='#000'}else{x.globalCompositeOperation='source-over';x.strokeStyle=color}
@@ -782,7 +808,7 @@ function runCmd(c){
     case 'auto':$('bAuto').click();break;case 'reset':$('bReset').click();break;case 'mirror':$('bMir').click();break;case 'flip':$('bFlip').click();break;case 'rot':$('bRot').click();break;
     case 'view-S':setView('S');break;case 'view-O':setView('O');break;case 'view-V':setView('V');break;
     case 'zoom-in':zoomStep(1.25);break;case 'zoom-out':zoomStep(1/1.25);break;case 'zoom-reset':zoomStep(0);break;
-    case 'settings':openSet();break;case 'shortcuts':$('keyM').classList.add('on');$('kClose').focus();break;
+    case 'settings':openSet();break;case 'fonts':openFonts(null);break;case 'shortcuts':$('keyM').classList.add('on');$('kClose').focus();break;
   }
 }
 if(DESK){DESK.onCommand(runCmd);$('sub').textContent='Vorlage rein, Tattoo-Stencil raus'}
@@ -1177,9 +1203,152 @@ function cropApply(){
   cropCancel();setTool('H');updSize(false);schedule();updEd();toast('Zugeschnitten. Mit „↶ Bild“ rückgängig.');
 }
 $('cropOk').onclick=cropApply;$('cropNo').onclick=()=>setTool('H');
+
+/* ===================== Schriftbibliothek ===================== */
+const BUNDLED=[{"id":"roboto","family":"Roboto","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"open-sans","family":"Open Sans","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"montserrat","family":"Montserrat","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"lato","family":"Lato","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"oswald","family":"Oswald","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"poppins","family":"Poppins","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"raleway","family":"Raleway","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"inter","family":"Inter","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"nunito","family":"Nunito","cat":"sans","w":[400,700],"lic":"OFL-1.1"},{"id":"ubuntu","family":"Ubuntu","cat":"sans","w":[400,700],"lic":"UFL-1.0"},{"id":"bebas-neue","family":"Bebas Neue","cat":"display","w":[400],"lic":"OFL-1.1"},{"id":"anton","family":"Anton","cat":"display","w":[400],"lic":"OFL-1.1"},{"id":"archivo-black","family":"Archivo Black","cat":"display","w":[400],"lic":"OFL-1.1"},{"id":"righteous","family":"Righteous","cat":"display","w":[400],"lic":"OFL-1.1"},{"id":"bangers","family":"Bangers","cat":"display","w":[400],"lic":"OFL-1.1"},{"id":"black-ops-one","family":"Black Ops One","cat":"display","w":[400],"lic":"OFL-1.1"},{"id":"abril-fatface","family":"Abril Fatface","cat":"display","w":[400],"lic":"OFL-1.1"},{"id":"playfair-display","family":"Playfair Display","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"merriweather","family":"Merriweather","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"lora","family":"Lora","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"pt-serif","family":"PT Serif","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"eb-garamond","family":"EB Garamond","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"cormorant-garamond","family":"Cormorant Garamond","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"old-standard-tt","family":"Old Standard TT","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"cinzel","family":"Cinzel","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"cinzel-decorative","family":"Cinzel Decorative","cat":"serif","w":[400,700],"lic":"OFL-1.1"},{"id":"lobster","family":"Lobster","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"pacifico","family":"Pacifico","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"dancing-script","family":"Dancing Script","cat":"script","w":[400,700],"lic":"OFL-1.1"},{"id":"great-vibes","family":"Great Vibes","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"satisfy","family":"Satisfy","cat":"script","w":[400],"lic":"Apache-2.0"},{"id":"sacramento","family":"Sacramento","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"yellowtail","family":"Yellowtail","cat":"script","w":[400],"lic":"Apache-2.0"},{"id":"allura","family":"Allura","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"alex-brush","family":"Alex Brush","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"parisienne","family":"Parisienne","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"kaushan-script","family":"Kaushan Script","cat":"script","w":[400],"lic":"OFL-1.1"},{"id":"caveat","family":"Caveat","cat":"hand","w":[400,700],"lic":"OFL-1.1"},{"id":"permanent-marker","family":"Permanent Marker","cat":"hand","w":[400],"lic":"Apache-2.0"},{"id":"shadows-into-light","family":"Shadows Into Light","cat":"hand","w":[400],"lic":"OFL-1.1"},{"id":"indie-flower","family":"Indie Flower","cat":"hand","w":[400],"lic":"OFL-1.1"},{"id":"amatic-sc","family":"Amatic SC","cat":"hand","w":[400,700],"lic":"OFL-1.1"},{"id":"rock-salt","family":"Rock Salt","cat":"hand","w":[400],"lic":"Apache-2.0"},{"id":"unifrakturcook","family":"UnifrakturCook","cat":"gothic","w":[700],"lic":"OFL-1.1"},{"id":"unifrakturmaguntia","family":"UnifrakturMaguntia","cat":"gothic","w":[400],"lic":"OFL-1.1"},{"id":"pirata-one","family":"Pirata One","cat":"gothic","w":[400],"lic":"OFL-1.1"},{"id":"new-rocker","family":"New Rocker","cat":"gothic","w":[400],"lic":"OFL-1.1"},{"id":"metal-mania","family":"Metal Mania","cat":"gothic","w":[400],"lic":"OFL-1.1"},{"id":"special-elite","family":"Special Elite","cat":"mono","w":[400],"lic":"Apache-2.0"},{"id":"courier-prime","family":"Courier Prime","cat":"mono","w":[400,700],"lic":"OFL-1.1"}];
+const SYSFONTS=[['Segoe UI','sans-serif','sans'],['Arial','Helvetica,sans-serif','sans'],['Georgia',"'Times New Roman',serif",'serif'],['Times New Roman','serif','serif'],['Impact',"'Arial Black',sans-serif",'display'],['Courier New','monospace','mono'],['Consolas','monospace','mono'],['Segoe Script',"'Brush Script MT',cursive",'script'],['Lucida Calligraphy',"'Apple Chancery',cursive",'script'],['Ink Free',"'Comic Sans MS',cursive",'script'],['Old English Text MT',"UnifrakturCook,serif",'gothic']];
+const CATS=[['all','Alle'],['sans','Sans'],['serif','Serif'],['script','Schreibschrift'],['display','Display'],['gothic','Gotisch'],['mono','Mono'],['own','Eigene']];
+const CATFB={sans:'sans-serif',serif:'serif',script:'cursive',display:'sans-serif',gothic:'serif',mono:'monospace'};
+const FM={list:[],cat:'all',tab:1,q:'',sel:null,pick:null,online:null,onlineErr:'',shown:60,loadingCat:false,pv:new Map(),busy:false};
+const fontCss=e=>"'"+e.family.replace(/'/g,'')+"',"+(e.fb||CATFB[e.cat]||'sans-serif');
+function fmAdd(e){FM.list=FM.list.filter(x=>x.id!==e.id);FM.list.push(e);FM.list.sort((a,b)=>a.family.localeCompare(b.family,'de'))}
+function fmInit(){
+  for(const f of BUNDLED){const e={id:f.id,family:f.family,cat:f.cat,src:'bundled',lic:f.lic,w:f.w};fmAdd(e);
+    for(const w of f.w){try{const ff=new FontFace(f.family,'url(fonts/'+f.id+'-'+w+'.woff2)',{weight:String(w),display:'swap'});document.fonts.add(ff)}catch(x){}}}
+  for(const [fam,fb,cat] of SYSFONTS)fmAdd({id:'sys-'+fam.toLowerCase().replace(/\W+/g,'-'),family:fam,cat,src:'system',fb,w:[400,700]});
+  if(DESK&&DESK.fontsList)DESK.fontsList().then(a=>{for(const m of a||[])fmReg(m)}).catch(()=>{});
+}
+function fmReg(m){ /* eigene oder online geladene Schrift aus dem Speicher des Programms */
+  const e={id:m.id,family:m.family,cat:m.src==='own'?(m.cat||'sans'):m.cat,src:m.src,lic:m.lic,w:m.w,own:true};
+  for(const w of m.w){const d=m.files&&m.files[w];if(!d)continue;try{const ff=new FontFace(m.family,d,{weight:String(w)});ff.load().then(()=>document.fonts.add(ff)).catch(()=>{})}catch(x){}}
+  fmAdd(e);return e;
+}
+fmInit();
+/* Texte mit noch nicht geladener Schrift: laden und danach neu zeichnen */
+const fontWait=new Set();
+function ensureFont(css,b){
+  const m=/^\s*'([^']+)'/.exec(css||'');if(!m)return;const spec=(b?'700':'400')+' 20px "'+m[1]+'"';
+  if(document.fonts.check(spec)||fontWait.has(spec))return;fontWait.add(spec);
+  document.fonts.load(spec).then(()=>{fontWait.delete(spec);fontsRepaint()}).catch(()=>fontWait.delete(spec));
+}
+let fpT=0;function fontsRepaint(){clearTimeout(fpT);fpT=setTimeout(()=>{try{if(typeof repaintS==='function')repaintS();if(typeof C!=='undefined'){for(const i of C.items)i.key='';if(typeof inkSoon==='function')inkSoon()}if(typeof tryPaint==='function')tryPaint()}catch(e){}},60)}
+async function warmFonts(eds){const set=new Map();for(const e of eds||[])if(e&&e.t==='x'&&e.f){const m=/^\s*'([^']+)'/.exec(e.f);if(m)set.set(m[1]+(e.b?'b':''),[m[1],e.b])}
+  await Promise.all([...set.values()].map(([f,b])=>document.fonts.load((b?'700':'400')+' 20px "'+f+'"').catch(()=>{})))}
+const SRCN={bundled:'Mitgeliefert',system:'System',own:'Eigene',online:'Online geladen'};
+const fmEntries=()=>FM.tab===1?FM.list:(FM.online||[]);
+function fmFiltered(){
+  const q=FM.q.trim().toLowerCase();const installed=new Set(FM.list.map(e=>e.family.toLowerCase()));
+  return fmEntries().filter(e=>(FM.cat==='all'||(FM.cat==='own'?(e.src==='own'||e.src==='online'):e.cat===FM.cat))&&(!q||e.family.toLowerCase().includes(q))&&(FM.tab===1||!installed.has(e.family.toLowerCase())));
+}
+function fmPrevLoad(e,el){ /* Online-Vorschau: nur sichtbare Zeilen laden; Ergebnis wird je Schrift gemerkt */
+  const fam='fmpv-'+e.id,st=FM.pv.get(e.id),apply=ok=>{if(ok){el.style.fontFamily="'"+fam+"'";el.style.opacity=1}else{el.textContent='(keine Vorschau)';el.style.fontSize='13px';el.style.opacity=.6}};
+  if(st&&st.done){apply(st.ok);return}
+  const w=e.w.includes(400)?400:e.w[0];
+  const pr=st?st.p:(()=>{try{const ff=new FontFace(fam,'url(https://cdn.jsdelivr.net/fontsource/fonts/'+e.id+'@latest/latin-'+w+'-normal.woff2)',{weight:'400'});
+    const q=ff.load().then(()=>{document.fonts.add(ff);return true}).catch(()=>false);return q}catch(x){return Promise.resolve(false)}})();
+  const rec=st||{done:false,ok:false,p:pr};FM.pv.set(e.id,rec);
+  pr.then(ok=>{rec.done=true;rec.ok=ok;apply(ok)});
+}
+let fmObs=null;
+function fmRender(){
+  const L=$('fmList'),all=fmFiltered(),txt=$('fmTxt').value||'Tattoo Stencil 0123';L.textContent='';
+  if(fmObs)fmObs.disconnect();
+  fmObs=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){fmObs.unobserve(x.target);fmPrevLoad(x.target._e,x.target)}},{root:L,rootMargin:'120px'});
+  if(FM.tab===2&&FM.loadingCat){L.innerHTML='<div class="empty">Katalog wird geladen …</div>';return}
+  if(FM.tab===2&&!FM.online){const d=document.createElement('div');d.className='empty';d.textContent=FM.onlineErr||'Katalog nicht geladen.';const b=document.createElement('button');b.textContent='Erneut versuchen';b.style.marginTop='10px';b.onclick=()=>fmLoadCat(true);d.append(document.createElement('br'),b);L.append(d);return}
+  if(!all.length){L.innerHTML='<div class="empty">Keine Schrift gefunden.</div>';fmInfoUpd(0,0);return}
+  const n=FM.tab===2?Math.min(all.length,FM.shown):all.length;
+  for(const e of all.slice(0,n)){
+    const r=document.createElement('div');r.className='row';r.setAttribute('role','option');r.dataset.id=e.id;r.setAttribute('aria-selected',FM.sel&&FM.sel.id===e.id?'true':'false');
+    const nm=document.createElement('div');nm.className='nm';const b=document.createElement('b');b.textContent=e.family;nm.append(b,SRCN[e.src]||'Online');
+    const sm=document.createElement('div');sm.className='sm2';sm.textContent=txt;
+    if(FM.tab===1){sm.style.fontFamily=fontCss(e);if(e.src==='bundled'||e.own)ensureFont(fontCss(e),false)}else{sm.style.opacity=.25;sm.style.fontFamily='sans-serif';sm.textContent=txt;sm._e=e;fmObs.observe(sm)}
+    r.append(nm,sm);
+    if(FM.tab===2){const t=document.createElement('span');t.className='tag';t.textContent=e.lic.replace('OFL','OFL');r.append(t)}
+    r.onclick=()=>{FM.sel=e;for(const x of L.children)x.setAttribute('aria-selected',x.dataset.id===e.id?'true':'false');fmBtns()};
+    r.ondblclick=()=>{FM.sel=e;fmOk()};
+    L.append(r)}
+  if(FM.tab===2&&all.length>n){const m=document.createElement('div');m.className='empty';const b=document.createElement('button');b.textContent='Weitere '+Math.min(60,all.length-n)+' anzeigen ('+(all.length-n)+' übrig)';b.onclick=()=>{FM.shown+=60;fmRender()};m.append(b);L.append(m)}
+  fmInfoUpd(n,all.length);fmBtns();
+}
+function fmInfoUpd(n,t){$('fmInfo').textContent=FM.tab===1?(FM.list.length+' Schriften installiert. Mitgelieferte und online geladene Schriften sind frei nutzbar (SIL OFL / Apache). Eigene Schriften: Lizenz prüfst du selbst.'):(FM.online?(t+' freie Schriften im öffentlichen Katalog (Fontsource / Google Fonts, SIL OFL bzw. Apache), '+n+' angezeigt. Vorschau wird live geladen.'):'')}
+function fmBtns(){
+  const s=FM.sel,ins=FM.tab===1;
+  $('fmOk').textContent=ins?(FM.pick?'Wählen':'OK'):'Installieren'+(FM.pick?' & wählen':'');
+  $('fmOk').disabled=FM.busy||(ins&&!s&&!!FM.pick)||(!ins&&!s);$('fmOk').hidden=ins&&!FM.pick;
+  $('fmRm').hidden=!(ins&&s&&s.own);
+}
+async function fmLoadCat(force){
+  FM.loadingCat=true;FM.onlineErr='';fmRender();
+  try{
+    let list;
+    if(DESK&&DESK.fontsCatalog){const r=await DESK.fontsCatalog(!!force);if(!r.ok)throw new Error(r.error);list=r.list;if(r.stale)toast('Offline: zeige den zuletzt geladenen Katalog.')}
+    else{const raw=await (await fetch('https://api.fontsource.org/v1/fonts')).json();const M={'sans-serif':'sans',serif:'serif',display:'display',handwriting:'script',monospace:'mono'};
+      list=raw.filter(f=>f.type==='google'&&(f.subsets||[]).includes('latin')&&(f.weights||[]).length).map(f=>({id:f.id,family:f.family,cat:M[f.category]||'display',w:f.weights.includes(400)?[400]:[f.weights[0]],lic:f.license||'OFL'}))}
+    FM.online=list.map(f=>Object.assign({src:'online'},f));
+  }catch(e){FM.online=null;FM.onlineErr='Der Online-Katalog konnte nicht geladen werden (offline oder blockiert?). '+(e&&e.message?'['+e.message+']':'')}
+  FM.loadingCat=false;fmRender();
+}
+function fmTab(t){FM.tab=t;FM.sel=null;FM.shown=60;$('fmT1').setAttribute('aria-pressed',t===1);$('fmT2').setAttribute('aria-pressed',t===2);fmRender();if(t===2&&!FM.online&&!FM.loadingCat)fmLoadCat(false)}
+function openFonts(pick){
+  FM.pick=pick||null;FM.sel=pick?FM.list.find(e=>fontCss(e)===$('tFont').value)||null:null;FM.cat='all';FM.q='';$('fmQ').value='';
+  const c=$('fmCats');c.textContent='';for(const [k,n] of CATS){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=n;b.setAttribute('aria-pressed',k==='all');b.onclick=()=>{FM.cat=k;FM.shown=60;for(const x of c.children)x.setAttribute('aria-pressed',x===b);fmRender()};c.append(b)}
+  $('fontM').classList.add('on');fmTab(1);$('fmQ').focus();
+  const row=$('fmList').querySelector('[aria-selected=true]');if(row)row.scrollIntoView({block:'center'});
+}
+function closeFonts(){$('fontM').classList.remove('on')}
+async function fmOk(){
+  const e=FM.sel;if(FM.busy)return;
+  if(FM.tab===1){if(e&&FM.pick){FM.pick(e)}closeFonts();return}
+  if(!e)return;
+  FM.busy=true;$('fmOk').textContent='Lade …';$('fmOk').disabled=true;
+  try{
+    let inst;
+    if(DESK&&DESK.fontsInstall){const r=await DESK.fontsInstall({id:e.id,family:e.family,cat:e.cat,lic:e.lic,w:e.w});if(!r.ok)throw new Error(r.error);inst=fmReg(r.entry)}
+    else{const files={};for(const w of e.w){const r=await fetch('https://cdn.jsdelivr.net/fontsource/fonts/'+e.id+'@latest/latin-'+w+'-normal.woff2');if(!r.ok)throw new Error('HTTP '+r.status);files[w]=await r.arrayBuffer()}
+      inst=fmReg({id:e.id,family:e.family,cat:e.cat,src:'online',lic:e.lic,w:e.w,files})}
+    toast('„'+e.family+'“ installiert.');
+    FM.busy=false;FM.sel=inst;
+    if(FM.pick){await document.fonts.load('400 20px "'+e.family+'"').catch(()=>{});FM.pick(inst);closeFonts()}else{fmTab(1)}
+  }catch(x){FM.busy=false;toast('Schrift konnte nicht geladen werden: '+(x&&x.message||x));fmBtns()}
+}
+function fontSlug(n){return n.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'schrift'}
+async function fmImport(files){
+  let last=null,n=0;
+  for(const f of files){
+    const ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(!['ttf','otf','woff','woff2'].includes(ext)){toast('„'+f.name+'“ ist keine Schriftdatei (TTF, OTF, WOFF, WOFF2).');continue}
+    if(f.size>25*1048576){toast('„'+f.name+'“ ist größer als 25 MB.');continue}
+    const base=f.name.replace(/\.[^.]+$/,'');let fam=base.replace(/[-_]?(Regular|Normal)$/i,'').replace(/[_]+/g,' ').replace(/(?<=[a-z])(?=[A-Z])/g,' ').replace(/-/g,' ').trim().slice(0,60)||'Eigene Schrift';
+    const buf=await f.arrayBuffer();
+    try{const t=new FontFace(fam,buf.slice(0));await t.load()}catch(x){toast('„'+f.name+'“ ist keine gültige Schrift.');continue}
+    const id='own-'+fontSlug(fam);let m;
+    if(DESK&&DESK.fontsSave){m=await DESK.fontsSave({id,family:fam,cat:'script',src:'own',lic:'',ext},{400:buf});m=Object.assign({},m,{files:{400:new Uint8Array(buf)}})}
+    else m={id,family:fam,cat:'script',src:'own',lic:'',w:[400],files:{400:buf}};
+    last=fmReg(Object.assign(m,{cat:'script'}));n++;
+  }
+  if(n){toast(n===1?'„'+last.family+'“ importiert.':n+' Schriften importiert.');FM.sel=last;if($('fontM').classList.contains('on'))fmTab(1)}
+  return last;
+}
+$('fmImp').onclick=()=>$('fmFile').click();
+$('fmFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await fmImport(fs)};
+$('fmQ').addEventListener('input',()=>{FM.q=$('fmQ').value;FM.shown=60;fmRender()});
+$('fmTxt').addEventListener('input',()=>{clearTimeout(fmTxtT);fmTxtT=setTimeout(fmRender,120)});let fmTxtT=0;
+$('fmT1').onclick=()=>fmTab(1);$('fmT2').onclick=()=>fmTab(2);
+$('fmNo').onclick=closeFonts;$('fmOk').onclick=fmOk;
+$('fmRm').onclick=async()=>{const e=FM.sel;if(!e||!e.own)return;if(!confirm('Schrift „'+e.family+'“ aus der Bibliothek entfernen? (Bereits eingefügte Texte nutzen danach eine Ersatzschrift.)'))return;
+  if(DESK&&DESK.fontsRemove)await DESK.fontsRemove(e.id);FM.list=FM.list.filter(x=>x.id!==e.id);FM.sel=null;fmRender();toast('Entfernt.')};
+const fmBox=$('fontM');
+['dragenter','dragover'].forEach(t=>fmBox.addEventListener(t,e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();fmBox.classList.add('drag')}}));
+['dragleave','drop'].forEach(t=>fmBox.addEventListener(t,e=>{fmBox.classList.remove('drag')}));
+fmBox.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();const fs=[...(e.dataTransfer.files||[])];if(fs.length)fmImport(fs)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fmBox.classList.contains('on')){e.stopImmediatePropagation();closeFonts()}},true);
+function setTextFont(e){$('tFont').value=fontCss(e);$('fontPickN').textContent=e.family;$('fontPickN').style.fontFamily=fontCss(e);ensureFont(fontCss(e),false);tPrev()}
+$('sFonts').onclick=()=>{$('setM').classList.remove('on');openFonts(null)};
+$('fontPick').onclick=()=>openFonts(e=>setTextFont(e));
 /* Text */
 let txtPos=null;
-function tPrev(){const p=$('tPrev');p.textContent=$('tText').value||'Vorschau';p.style.fontFamily=$('tFont').value;p.style.fontWeight=$('tBold').checked?'700':'400';p.style.fontStyle=$('tItal').checked?'italic':'normal';p.style.fontSize=Math.min(80,Math.max(14,$('tSize').value*0.5))+'px';p.style.transform='rotate('+$('tAng').value+'deg)';$('o_tSize').textContent=$('tSize').value;$('o_tAng').textContent=$('tAng').value+'°'}
+function tPrev(){const p=$('tPrev');ensureFont($('tFont').value,$('tBold').checked);p.textContent=$('tText').value||'Vorschau';p.style.fontFamily=$('tFont').value;p.style.fontWeight=$('tBold').checked?'700':'400';p.style.fontStyle=$('tItal').checked?'italic':'normal';p.style.fontSize=Math.min(80,Math.max(14,$('tSize').value*0.5))+'px';p.style.transform='rotate('+$('tAng').value+'deg)';$('o_tSize').textContent=$('tSize').value;$('o_tAng').textContent=$('tAng').value+'°'}
 for(const id of ['tText','tFont','tBold','tItal','tSize','tAng'])$(id).addEventListener('input',tPrev);
 function textAt(p){txtPos=p;tPrev();$('txtM').classList.add('on');$('tText').focus()}
 $('tNo').onclick=()=>$('txtM').classList.remove('on');
@@ -1253,6 +1422,7 @@ const urlToCv=u=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{con
 async function projLoad(o){
   if(!o||o.app!=='stencil-studio'||o.v!==1||!Array.isArray(o.imgs))throw new Error('Das ist keine gültige Stencil-Studio-Projektdatei.');
   const cvs=[];for(const u of o.imgs){if(typeof u!=='string'||!/^data:image\//.test(u))throw new Error('Ungültiges Bild im Projekt.');cvs.push(await urlToCv(u))}
+  try{const all=[...(o.ed&&o.ed.edits||[])];for(const i of ((o.coll&&o.coll.items)||[]))all.push(...(i.edits||[]));await warmFonts(all);const miss=[...new Set(all.filter(e=>e&&e.t==='x'&&e.f).map(e=>(/^\s*'([^']+)'/.exec(e.f)||[])[1]).filter(f=>f&&!FM.list.some(x=>x.family===f)))];if(miss.length)setTimeout(()=>toast('Schrift fehlt: '+miss.join(', ')+' – bitte in der Schriftbibliothek installieren/importieren (Ersatzschrift wird genutzt).'),1500)}catch(e){}
   const co=o.coll||{};Object.assign(C,{paper:PAPER[co.paper]?co.paper:'A4',land:!!co.land,margin:clamp(+co.margin||8,0,40),frames:co.frames!==false,bar:co.bar!==false,snap:co.snap!==false,sel:null,hist:[],fut:[]});
   C.items=[];for(const i of (co.items||[])){const cv=cvs[i.img];if(!cv)continue;const sid=sidN++;srcs.set(sid,cv);C.items.push({id:C.nid++,sid,name:String(i.name||'Motiv').slice(0,30),src:cv,P:Object.assign({},DEF,i.P||{}),cx:+i.cx||0,cy:+i.cy||0,w:clamp(+i.w||50,2,800),rot:+i.rot||0,ink:null,key:'',edits:Array.isArray(i.edits)?i.edits:[],er:0,lock:!!i.lock})}
   for(const [id,k] of [['cFrames','frames'],['cBar','bar'],['cSnap','snap']])$(id).checked=C[k];

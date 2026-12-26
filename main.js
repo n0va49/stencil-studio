@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain, nativeTheme, clipboard } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain, nativeTheme, clipboard, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -89,6 +89,81 @@ ipcMain.handle('file:save', async (_e, name, data) => {
   await fs.promises.writeFile(r.filePath, Buffer.from(data));
   patchCfg({ lastDir: path.dirname(r.filePath) });
   return { ok: true, path: r.filePath };
+});
+
+/* ---------- Schriftbibliothek: eigene und online geladene Schriften ---------- */
+const fontsDir = () => path.join(app.getPath('userData'), 'fonts');
+const fontIndexFile = () => path.join(fontsDir(), 'index.json');
+const FONT_EXT = ['ttf', 'otf', 'woff', 'woff2'];
+const FONT_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+function readFontIndex() { try { const a = JSON.parse(fs.readFileSync(fontIndexFile(), 'utf8')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function writeFontIndex(a) { fs.mkdirSync(fontsDir(), { recursive: true }); fs.writeFileSync(fontIndexFile(), JSON.stringify(a)); }
+const fontFile = (id, w, ext) => path.join(fontsDir(), id + '-' + w + '.' + ext);
+function loadFontEntry(m) {
+  const files = {};
+  for (const w of m.w) { try { const b = fs.readFileSync(fontFile(m.id, w, m.ext)); files[w] = new Uint8Array(b.buffer, b.byteOffset, b.byteLength); } catch (e) {} }
+  return Object.keys(files).length ? Object.assign({}, m, { files }) : null;
+}
+function saveFontEntry(meta, bufs) {
+  if (!meta || !FONT_ID.test(meta.id) || !FONT_EXT.includes(meta.ext)) throw new Error('Ungültige Schrift.');
+  const ws = Object.keys(bufs).map(Number).filter(w => w >= 100 && w <= 900);
+  if (!ws.length) throw new Error('Keine Schriftdaten.');
+  fs.mkdirSync(fontsDir(), { recursive: true });
+  for (const w of ws) {
+    const b = Buffer.from(bufs[w]);
+    if (!b.length || b.length > 25 * 1048576) throw new Error('Schriftdatei ist leer oder größer als 25 MB.');
+    fs.writeFileSync(fontFile(meta.id, w, meta.ext), b);
+  }
+  const m = { id: meta.id, family: String(meta.family || meta.id).slice(0, 80), cat: String(meta.cat || 'sans').slice(0, 20), src: meta.src === 'online' ? 'online' : 'own', lic: String(meta.lic || '').slice(0, 40), ext: meta.ext, w: ws };
+  const idx = readFontIndex().filter(x => x.id !== m.id); idx.push(m); writeFontIndex(idx);
+  return m;
+}
+ipcMain.handle('fonts:list', () => readFontIndex().map(loadFontEntry).filter(Boolean));
+ipcMain.handle('fonts:save', (_e, meta, bufs) => { const m = saveFontEntry(meta, bufs || {}); return m; });
+ipcMain.handle('fonts:remove', (_e, id) => {
+  if (!FONT_ID.test(String(id))) return false;
+  const idx = readFontIndex(), m = idx.find(x => x.id === id); if (!m) return false;
+  for (const w of m.w) { try { fs.rmSync(fontFile(m.id, w, m.ext), { force: true }); } catch (e) {} }
+  writeFontIndex(idx.filter(x => x.id !== id)); return true;
+});
+/* Nur diese Hosts: öffentlicher Fontsource-Katalog (Google-Fonts-Mirror) und dessen CDN */
+const NET_OK = u => { try { const x = new URL(u); return x.protocol === 'https:' && (x.hostname === 'api.fontsource.org' || (x.hostname === 'cdn.jsdelivr.net' && x.pathname.startsWith('/fontsource/'))); } catch (e) { return false; } };
+async function netGet(u, max) {
+  if (!NET_OK(u)) throw new Error('Adresse nicht erlaubt.');
+  const r = await net.fetch(u, { signal: AbortSignal.timeout(25000) });
+  if (!r.ok) throw new Error('Server antwortet mit ' + r.status);
+  const b = Buffer.from(await r.arrayBuffer());
+  if (b.length > (max || 30 * 1048576)) throw new Error('Antwort zu groß.');
+  return b;
+}
+const catFile = () => path.join(app.getPath('userData'), 'fontcatalog.json');
+const CAT_MAP = { 'sans-serif': 'sans', serif: 'serif', display: 'display', handwriting: 'script', monospace: 'mono' };
+ipcMain.handle('fonts:catalog', async (_e, force) => {
+  try {
+    const st = fs.statSync(catFile());
+    if (!force && Date.now() - st.mtimeMs < 7 * 864e5) return { ok: true, list: JSON.parse(fs.readFileSync(catFile(), 'utf8')), cached: true };
+  } catch (e) {}
+  try {
+    const raw = JSON.parse((await netGet('https://api.fontsource.org/v1/fonts', 20 * 1048576)).toString('utf8'));
+    const list = raw.filter(f => f && f.type === 'google' && Array.isArray(f.subsets) && f.subsets.includes('latin') && FONT_ID.test(f.id) && Array.isArray(f.weights) && f.weights.length)
+      .map(f => ({ id: f.id, family: String(f.family), cat: CAT_MAP[f.category] || 'display', w: f.weights.filter(w => w === 400 || w === 700).length ? f.weights.filter(w => w === 400 || w === 700) : [f.weights[0]], lic: String(f.license || 'OFL') }));
+    if (list.length < 50) throw new Error('Unerwartete Antwort des Katalogs.');
+    try { fs.writeFileSync(catFile(), JSON.stringify(list)); } catch (e) {}
+    return { ok: true, list, cached: false };
+  } catch (e) {
+    try { return { ok: true, list: JSON.parse(fs.readFileSync(catFile(), 'utf8')), cached: true, stale: true }; } catch (e2) {}
+    return { ok: false, error: String(e && e.message || e) };
+  }
+});
+ipcMain.handle('fonts:install', async (_e, f) => {
+  try {
+    if (!f || !FONT_ID.test(String(f.id))) throw new Error('Ungültige Schrift.');
+    const ws = (Array.isArray(f.w) ? f.w : [400]).filter(w => w === 400 || w === 700 || f.w.length === 1).slice(0, 2);
+    const bufs = {};
+    for (const w of ws) bufs[w] = await netGet('https://cdn.jsdelivr.net/fontsource/fonts/' + f.id + '@latest/latin-' + w + '-normal.woff2', 8 * 1048576);
+    const m = saveFontEntry({ id: f.id, family: f.family, cat: f.cat, src: 'online', lic: f.lic, ext: 'woff2' }, bufs);
+    return { ok: true, entry: loadFontEntry(m) };
+  } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
 });
 const autoFile = () => path.join(app.getPath('userData'), 'autosave.stencil');
 ipcMain.on('proj:autosave', (_e, text) => { try { if (!text) fs.rmSync(autoFile(), { force: true }); else fs.writeFileSync(autoFile(), String(text)); } catch (e) {} });
@@ -183,6 +258,7 @@ function buildMenu() {
     ] },
     { label: '&Einstellungen', submenu: [
       I('&Einstellungen …', 'CmdOrCtrl+,', 'settings'),
+      I('&Schriftbibliothek …', 'CmdOrCtrl+Shift+F', 'fonts'),
       { type: 'separator' },
       { label: 'Beim Start nach &Updates suchen', type: 'checkbox', checked: cfg.autoUpdate !== false, click: i => { patchCfg({ autoUpdate: i.checked }); applyCfg(); } },
       { label: 'Hardware-&Beschleunigung (Neustart nötig)', type: 'checkbox', checked: cfg.hwAccel !== false, click: async i => {
