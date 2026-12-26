@@ -1,0 +1,58 @@
+{
+  "name": "stencil-studio",
+  "version": "1.0.0",
+  "description": "Stencil Studio – Tattoo-Stencils aus Vorlagen erstellen",
+  "author": "Stencil Studio",
+  "main": "main.js",
+  "private": true,
+  "build": {
+    "appId": "de.stencilstudio.app",
+    "productName": "Stencil Studio",
+    "files": [
+      "main.js",
+      "updater.js",
+      "index.html",
+      "icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerLanguages": [
+        "de_DE"
+      ],
+      "language": "1031"
+    },
+    "portable": {
+      "artifactName": "Stencil-Studio-Portable.exe"
+    },
+    "nsisWeb": {},
+    "artifactName": "Stencil-Studio-Setup.${ext}"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "updateRepo": "n0va49/stencil-studio"
+}
