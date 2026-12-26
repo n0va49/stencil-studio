@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain, nativeTheme, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -9,11 +9,71 @@ const REPO = pkg.updateRepo;
 let win = null, checking = false;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
+const argImage = argv => argv.slice(1).find(a => !a.startsWith('-') && IMG_EXT.includes(path.extname(a).slice(1).toLowerCase()) && fs.existsSync(a));
 
-/* ---------- Einstellungen (nur Auto-Update-Schalter) ---------- */
+/* ---------- Einstellungen ---------- */
+const DEFAULTS = { theme: 'system', dpi: 300, paper: 'A4', color: '#000000', preset: 'fine', autoUpdate: true, hwAccel: true, widthCm: 10 };
 const cfgFile = () => path.join(app.getPath('userData'), 'settings.json');
-function loadCfg() { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (e) { return {}; } }
+function loadCfg() { try { return Object.assign({}, DEFAULTS, JSON.parse(fs.readFileSync(cfgFile(), 'utf8'))); } catch (e) { return Object.assign({}, DEFAULTS); } }
 function saveCfg(c) { try { fs.writeFileSync(cfgFile(), JSON.stringify(c)); } catch (e) {} }
+function patchCfg(p) { const c = Object.assign(loadCfg(), p); saveCfg(c); return c; }
+function publicCfg() { const c = loadCfg(); delete c.bounds; return c; }
+function applyCfg() {
+  const c = loadCfg();
+  nativeTheme.themeSource = ['light', 'dark'].includes(c.theme) ? c.theme : 'system';
+  if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#18171c' : '#f3f2ef');
+  buildMenu();
+  if (win && !win.isDestroyed()) win.webContents.send('cfg:changed', publicCfg());
+}
+if (loadCfg().hwAccel === false) app.disableHardwareAcceleration();
+if (process.platform === 'win32') app.setAppUserModelId('de.stencilstudio.app');
+let hasImage = false;
+const IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'avif', 'tif', 'tiff'];
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', bmp: 'image/bmp', gif: 'image/gif', avif: 'image/avif', tif: 'image/tiff', tiff: 'image/tiff' };
+const send = c => { if (win && !win.isDestroyed()) win.webContents.send('cmd', c); };
+
+async function sendImageFile(file) {
+  try {
+    const ext = path.extname(file).slice(1).toLowerCase();
+    if (!IMG_EXT.includes(ext)) return false;
+    const buf = await fs.promises.readFile(file);
+    if (buf.length > 120 * 1048576) throw new Error('Datei ist größer als 120 MB.');
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const img = { name: path.basename(file), type: MIME[ext], data: ab };
+    if (win && !win.isDestroyed()) win.webContents.send('img:load', img);
+    return img;
+  } catch (e) { dialog.showMessageBox(win, { type: 'error', title: 'Stencil Studio', message: 'Das Bild konnte nicht geöffnet werden.', detail: String(e.message || e) }); return false; }
+}
+async function pickImage() {
+  const c = loadCfg();
+  const r = await dialog.showOpenDialog(win, { title: 'Vorlage öffnen', defaultPath: c.lastDir || app.getPath('pictures'), properties: ['openFile'],
+    filters: [{ name: 'Bilder', extensions: IMG_EXT }, { name: 'Alle Dateien', extensions: ['*'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  patchCfg({ lastDir: path.dirname(r.filePaths[0]) });
+  return sendImageFile(r.filePaths[0]);
+}
+ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('cfg:get', () => publicCfg());
+ipcMain.handle('cfg:set', (_e, p) => {
+  const ok = {}; for (const k of Object.keys(DEFAULTS)) if (p && k in p && typeof p[k] === typeof DEFAULTS[k]) ok[k] = p[k];
+  if (ok.theme && !['system', 'light', 'dark'].includes(ok.theme)) delete ok.theme;
+  patchCfg(ok); applyCfg(); return publicCfg();
+});
+ipcMain.handle('cfg:reset', () => { const keep = loadCfg(); saveCfg(Object.assign({}, DEFAULTS, { lastDir: keep.lastDir, bounds: keep.bounds, lastCheck: keep.lastCheck })); applyCfg(); return publicCfg(); });
+ipcMain.handle('img:open', async () => { const r = await pickImage(); return r ? { ok: true } : { ok: false }; });
+ipcMain.handle('file:save', async (_e, name, data) => {
+  const c = loadCfg();
+  const safe = String(name || 'stencil').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+  const ext = path.extname(safe).slice(1).toLowerCase();
+  const r = await dialog.showSaveDialog(win, { title: 'Stencil speichern', defaultPath: path.join(c.lastDir || app.getPath('pictures'), safe),
+    filters: [{ name: ext.toUpperCase() || 'Datei', extensions: [ext || '*'] }] });
+  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+  await fs.promises.writeFile(r.filePath, Buffer.from(data));
+  patchCfg({ lastDir: path.dirname(r.filePath) });
+  return { ok: true, path: r.filePath };
+});
+ipcMain.on('state:image', (_e, b) => { hasImage = !!b; buildMenu(); });
+ipcMain.on('update:check', () => checkForUpdates(true));
 
 /* ---------- Update ---------- */
 async function checkForUpdates(manual) {
@@ -51,35 +111,88 @@ async function checkForUpdates(manual) {
   } finally { checking = false; }
 }
 
-/* ---------- Fenster & Menü ---------- */
+/* ---------- Menü ---------- */
 function buildMenu() {
   const cfg = loadCfg();
+  const I = (label, accelerator, cmd, extra) => Object.assign({ label, accelerator, click: () => send(cmd) }, extra || {});
+  const needImg = { enabled: hasImage };
+  const radio = (label, key, val) => ({ label, type: 'radio', checked: cfg[key] === val, click: () => { patchCfg({ [key]: val }); applyCfg(); } });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'Datei', submenu: [{ role: 'quit', label: 'Beenden' }] },
-    { label: 'Ansicht', submenu: [{ role: 'resetZoom', label: 'Zoom zurücksetzen' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Vollbild' }] },
-    { label: 'Hilfe', submenu: [
-      { label: 'Nach Updates suchen …', click: () => checkForUpdates(true) },
-      { label: 'Beim Start automatisch nach Updates suchen', type: 'checkbox', checked: cfg.autoUpdate !== false, click: i => { const c = loadCfg(); c.autoUpdate = i.checked; saveCfg(c); } },
+    { label: '&Datei', submenu: [
+      { label: 'Bild &öffnen …', accelerator: 'CmdOrCtrl+O', click: pickImage },
+      { label: 'Bild aus &Zwischenablage einfügen', accelerator: 'CmdOrCtrl+Shift+V', click: () => {
+          const im = clipboard.readImage();
+          if (im.isEmpty()) return dialog.showMessageBox(win, { type: 'info', title: 'Stencil Studio', message: 'In der Zwischenablage ist kein Bild.', buttons: ['OK'] });
+          const b = im.toPNG(); win.webContents.send('img:load', { name: 'Zwischenablage.png', type: 'image/png', data: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) });
+        } },
+      I('Bild &verwerfen', 'CmdOrCtrl+W', 'discard', needImg),
       { type: 'separator' },
-      { label: 'Projektseite auf GitHub', click: () => shell.openExternal('https://github.com/' + REPO) },
-      { label: 'Über Stencil Studio', click: () => dialog.showMessageBox(win, { type: 'info', title: 'Stencil Studio', message: 'Stencil Studio ' + app.getVersion(), detail: 'Tattoo-Stencils aus Vorlagen erstellen.\nAlle Bilder werden lokal auf diesem Gerät verarbeitet.', buttons: ['OK'] }) }
+      I('Stencil als &PNG speichern …', 'CmdOrCtrl+S', 'png', needImg),
+      I('Stencil als P&DF speichern …', 'CmdOrCtrl+Shift+S', 'pdf', needImg),
+      { type: 'separator' },
+      { label: '&Beenden', accelerator: 'Alt+F4', role: 'quit' }
+    ] },
+    { label: '&Bearbeiten', submenu: [
+      I('Stil auf Standard &zurücksetzen', 'CmdOrCtrl+R', 'reset', needImg),
+      { type: 'separator' },
+      I('&Spiegeln', 'CmdOrCtrl+M', 'mirror', needImg),
+      I('&Kopfüber', 'CmdOrCtrl+Shift+M', 'flip', needImg),
+      I('90° &drehen', 'CmdOrCtrl+Shift+R', 'rot', needImg)
+    ] },
+    { label: '&Ansicht', submenu: [
+      I('&Stencil', 'CmdOrCtrl+1', 'view-S', needImg), I('&Original', 'CmdOrCtrl+2', 'view-O', needImg), I('&Überlagerung', 'CmdOrCtrl+3', 'view-V', needImg),
+      { type: 'separator' },
+      I('Vorschau &vergrößern', 'CmdOrCtrl+Plus', 'zoom-in', needImg), I('Vorschau &verkleinern', 'CmdOrCtrl+-', 'zoom-out', needImg), I('Vorschau &100 %', 'CmdOrCtrl+0', 'zoom-reset', needImg),
+      { type: 'separator' },
+      { label: '&Design', submenu: [radio('Wie Windows', 'theme', 'system'), radio('Hell', 'theme', 'light'), radio('Dunkel', 'theme', 'dark')] },
+      { label: 'Programm-&Zoom', submenu: [
+        { label: 'Größer', accelerator: 'CmdOrCtrl+Shift+Plus', role: 'zoomIn' }, { label: 'Kleiner', accelerator: 'CmdOrCtrl+Shift+-', role: 'zoomOut' }, { label: 'Normal', role: 'resetZoom' }] },
+      { label: '&Vollbild', accelerator: 'F11', role: 'togglefullscreen' }
+    ] },
+    { label: '&Einstellungen', submenu: [
+      I('&Einstellungen …', 'CmdOrCtrl+,', 'settings'),
+      { type: 'separator' },
+      { label: 'Beim Start nach &Updates suchen', type: 'checkbox', checked: cfg.autoUpdate !== false, click: i => { patchCfg({ autoUpdate: i.checked }); applyCfg(); } },
+      { label: 'Hardware-&Beschleunigung (Neustart nötig)', type: 'checkbox', checked: cfg.hwAccel !== false, click: async i => {
+          patchCfg({ hwAccel: i.checked }); applyCfg();
+          const r = await dialog.showMessageBox(win, { type: 'question', message: 'Jetzt neu starten, damit die Änderung wirkt?', buttons: ['Neu starten', 'Später'], defaultId: 0, cancelId: 1 });
+          if (r.response === 0) { app.relaunch(); app.quit(); }
+        } },
+      { label: 'Einstellungs&ordner öffnen', click: () => shell.openPath(app.getPath('userData')) }
+    ] },
+    { label: '&Hilfe', submenu: [
+      { label: 'Nach &Updates suchen …', click: () => checkForUpdates(true) },
+      I('&Tastenkürzel', 'F1', 'shortcuts'),
+      { type: 'separator' },
+      { label: 'Projektseite auf &GitHub', click: () => shell.openExternal('https://github.com/' + REPO) },
+      { label: 'Neueste Version &herunterladen', click: () => shell.openExternal('https://github.com/' + REPO + '/releases/latest') },
+      { label: '&Über Stencil Studio', click: () => dialog.showMessageBox(win, { type: 'info', title: 'Stencil Studio', message: 'Stencil Studio ' + app.getVersion(), detail: 'Tattoo-Stencils aus Vorlagen erstellen.\nAlle Bilder werden lokal auf diesem Gerät verarbeitet.\n\nElectron ' + process.versions.electron, buttons: ['OK'] }) }
     ] }
   ]));
 }
+
+/* ---------- Fenster ---------- */
 function createWindow() {
+  const c = loadCfg(), b = c.bounds || {};
   win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 380, minHeight: 600, autoHideMenuBar: true,
-    title: 'Stencil Studio', backgroundColor: '#f5f4f1', icon: path.join(__dirname, 'icon.png'),
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
+    width: b.width || 1320, height: b.height || 880, x: b.x, y: b.y, minWidth: 420, minHeight: 600,
+    title: 'Stencil Studio', backgroundColor: nativeTheme.shouldUseDarkColors ? '#18171c' : '#f3f2ef', show: false,
+    icon: path.join(__dirname, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
   });
-  buildMenu();
+  if (b.max) win.maximize();
+  win.once('ready-to-show', () => win.show());
+  applyCfg();
   win.loadFile(path.join(__dirname, 'index.html'));
+  win.webContents.on('did-finish-load', () => { const f = argImage(process.argv); if (f) sendImageFile(f); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+  const keep = () => { if (!win || win.isDestroyed()) return; const max = win.isMaximized(); patchCfg({ bounds: Object.assign({}, max ? (loadCfg().bounds || {}) : win.getBounds(), { max }) }); };
+  win.on('close', keep);
   win.on('closed', () => { win = null; });
-  const cfg = loadCfg();
-  if (cfg.autoUpdate !== false && Date.now() - (cfg.lastCheck || 0) > 20 * 3600 * 1000) setTimeout(() => checkForUpdates(false), 5000);
+  if (c.autoUpdate !== false && Date.now() - (c.lastCheck || 0) > 20 * 3600 * 1000) setTimeout(() => checkForUpdates(false), 5000);
 }
+nativeTheme.on('updated', () => { if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#18171c' : '#f3f2ef'); });
 app.whenReady().then(createWindow);
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', (_e, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); const f = argImage(argv); if (f) sendImageFile(f); } });
 app.on('window-all-closed', () => app.quit());

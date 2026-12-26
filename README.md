@@ -20,3 +20,11 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 
 ## Entwicklung
 `npm install`, dann `npx electron .` (Windows/Linux/macOS). `node test-updater.js` testet die Update-Logik.
+
+## Menüleiste & Einstellungen (ab 1.0.2)
+
+- **Datei:** Bild öffnen (Strg+O), aus Zwischenablage einfügen, **Bild verwerfen** (Strg+W), als PNG/PDF speichern (Strg+S / Strg+Umschalt+S).
+- **Bearbeiten / Ansicht:** Spiegeln, Drehen, Stil zurücksetzen, Stencil/Original/Überlagerung (Strg+1/2/3), Vorschau-Zoom, Design hell/dunkel/Windows, Vollbild.
+- **Einstellungen:** Standard-Auflösung, -Papier, -Linienfarbe, -Breite, -Stil, Auto-Update, Hardware-Beschleunigung (Strg+,).
+- **Hilfe:** Nach Updates suchen, Tastenkürzel (F1), Projektseite.
+- Bilder lassen sich auch per Doppelklick-Argument öffnen (`Stencil Studio.exe bild.png`), Fenstergröße wird gemerkt.
