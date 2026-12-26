@@ -136,7 +136,7 @@ function buildMenu() {
       { label: '&Beenden', accelerator: 'Alt+F4', role: 'quit' }
     ] },
     { label: '&Bearbeiten', submenu: [
-      I('&Rückgängig (Collage)', 'CmdOrCtrl+Z', 'undo'), I('&Wiederholen (Collage)', 'CmdOrCtrl+Y', 'redo'), { type: 'separator' },
+      I('&Rückgängig', 'CmdOrCtrl+Z', 'undo'), I('&Wiederholen', 'CmdOrCtrl+Y', 'redo'), { type: 'separator' },
       I('Stil auf Standard &zurücksetzen', 'CmdOrCtrl+R', 'reset', needImg),
       { type: 'separator' },
       I('&Spiegeln', 'CmdOrCtrl+M', 'mirror', needImg),
@@ -189,6 +189,8 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
   });
   if (b.max) win.maximize();
+  win.setTitle('Stencil Studio ' + app.getVersion());
+  win.on('page-title-updated', e => e.preventDefault());
   win.once('ready-to-show', () => win.show());
   applyCfg();
   win.loadFile(path.join(__dirname, 'index.html'));

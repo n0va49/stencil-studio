@@ -33,3 +33,9 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 
 - **Zoom:** Strg+Mausrad (zum Mauszeiger hin), +/−-Knöpfe, Klick auf die Prozentzahl oder Doppelklick = einpassen; Ziehen mit der Maus verschiebt den Ausschnitt.
 - **Collage** (Reiter oben, F3): mehrere Motive auf A4/A3/A5/Letter anordnen – verschieben, skalieren, drehen, spiegeln, Ebenen, Auto-Anordnen, Schnittrahmen, 50-mm-Prüfbalken, Rückgängig/Wiederholen, PNG- und PDF-Export in Originalgröße.
+
+## Korrekturwerkzeuge & Kontextmenü (ab 1.0.4)
+
+- **Radierer (E), Stift (B), Gerade Linie (L), Hand (H):** Korrekturen direkt auf dem fertigen Stencil; Größe mit `[` / `]`; Strg+Z / Strg+Y. Die Korrekturen drehen/spiegeln mit und gelten auch in der Collage und beim Export.
+- **Rechtsklick auf ein Motiv in der Collage:** im Editor bearbeiten, Stil (Presets), Größe, Drehung, Spiegeln, Ebene, Zentrieren, Duplizieren, Position sperren, Löschen.
+- Die installierte Version steht neben dem Namen im Programmfenster und in der Titelleiste.
