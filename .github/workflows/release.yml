@@ -30,7 +30,8 @@ jobs:
           if [ "v$V" != "${TAG}" ]; then echo "Tag ${TAG} passt nicht zu package.json ($V)"; exit 1; fi
       - name: Windows-Installer bauen
         run: ./build.sh
-      - name: Release anlegen
+      - name: Installer an das Release hängen
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${TAG}" dist/Stencil-Studio-Setup.exe --title "Stencil Studio ${GITHUB_REF_NAME#v}" --generate-notes
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${TAG}" dist/Stencil-Studio-Setup.exe --clobber
