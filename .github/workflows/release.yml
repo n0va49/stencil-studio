@@ -1,9 +1,9 @@
 name: Release bauen
 
-# Läuft, wenn ein Tag wie v1.0.1 gepusht wird, und hängt Stencil-Studio-Setup.exe an das Release.
+# Läuft, wenn auf GitHub ein Release (Tag z. B. v1.0.1) veröffentlicht wird, und hängt Stencil-Studio-Setup.exe daran.
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -21,12 +23,14 @@ jobs:
       - name: Update-Logik testen
         run: node test-updater.js
       - name: Version von Tag und package.json vergleichen
+        env:
+          TAG: ${{ github.event.release.tag_name }}
         run: |
           V=$(node -p "require('./package.json').version")
-          if [ "v$V" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} passt nicht zu package.json ($V)"; exit 1; fi
+          if [ "v$V" != "${TAG}" ]; then echo "Tag ${TAG} passt nicht zu package.json ($V)"; exit 1; fi
       - name: Windows-Installer bauen
         run: ./build.sh
       - name: Release anlegen
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/Stencil-Studio-Setup.exe --title "Stencil Studio ${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "${TAG}" dist/Stencil-Studio-Setup.exe --title "Stencil Studio ${GITHUB_REF_NAME#v}" --generate-notes
