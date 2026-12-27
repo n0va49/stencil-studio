@@ -113,6 +113,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 .ctx .hs{position:relative}.ctx .sm2{display:none;position:absolute;left:100%;top:-5px;min-width:190px;background:var(--card);border:1px solid var(--bd2);border-radius:8px;box-shadow:0 8px 28px #0004;padding:4px}
 .ctx .hs:hover>.sm2{display:block}.ctx.left .sm2{left:auto;right:100%}
 .ctx .k{color:var(--mu);font-size:12px}
+#txBox{position:absolute;border:1.5px dashed var(--ac);box-shadow:0 0 0 1px #fffa;pointer-events:none;z-index:3;transform-origin:center}
 #cropBox{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 9999px #0007,0 0 0 1px #000;pointer-events:none;z-index:3}
 .view.pan{cursor:grab}.view.panning{cursor:grabbing}
 .zoombar{gap:2px}.zoombar button{min-width:32px}#zVal,#cVal{min-width:64px}
@@ -173,7 +174,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
         </div>
         <div class="hint">Das Bild bleibt auf deinem Gerät und wird nur lokal berechnet – außer du nutzt ausdrücklich den KI-Vorschlag.</div>
       </div>
-      <div class="holder" id="holder" hidden><canvas id="cvO"></canvas><canvas id="cvS"></canvas><div id="cropBox" hidden></div></div>
+      <div class="holder" id="holder" hidden><canvas id="cvO"></canvas><canvas id="cvS"></canvas><div id="cropBox" hidden></div><div id="txBox" hidden></div></div>
     </div>
     <div id="brush"></div>
     <div class="info" id="info" aria-live="polite"></div>
@@ -315,12 +316,19 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
   </section>
   <aside class="panel" id="panT" hidden aria-label="Anprobe-Einstellungen">
     <div class="card" style="padding:12px 14px;display:grid;gap:12px">
+      <div class="f"><label for="tKind">Körperstelle</label><select id="tKind"></select></div>
+      <div class="f" id="tToneW"><label for="tTone">Hautton</label><select id="tTone"><option value="hell">Hell</option><option value="mittel">Mittel</option><option value="braun">Gebräunt</option></select></div>
+      <div class="chips"><button class="chip" id="tSaveSkin" hidden>Foto merken</button><button class="chip" id="tDelSkin" hidden>Foto entfernen</button></div>
       <div class="f"><label for="tSrc">Motiv</label><select id="tSrc"><option value="E">Stencil aus dem Editor</option><option value="C">Ganze Collage-Seite</option></select></div>
       <div class="f"><label for="tSz">Größe <output id="o_tSz">40 %</output></label><input type="range" id="tSz" min="5" max="250" value="40"></div>
+      <div class="chips"><button class="chip" id="tReal" hidden>Originalgröße</button></div>
       <div class="f"><label for="tRot">Drehung <output id="o_tRot">0°</output></label><input type="range" id="tRot" min="-180" max="180" value="0"></div>
       <div class="f"><label for="tOp">Deckkraft <output id="o_tOp">90 %</output></label><input type="range" id="tOp" min="10" max="100" value="90"></div>
+      <div class="f"><label for="tCurv">Körperkrümmung <output id="o_tCurv">100 %</output></label><input type="range" id="tCurv" min="0" max="100" value="100"></div>
+      <div class="f" id="tRadW" hidden><label for="tRad">Wölbungsradius <output id="o_tRad">35 %</output></label><input type="range" id="tRad" min="8" max="100" value="35"></div>
+      <div class="f" id="tAxW" hidden><label for="tAx">Achse der Wölbung <output id="o_tAx">90°</output></label><input type="range" id="tAx" min="0" max="179" value="90"></div>
       <div class="chips"><button class="chip" id="tMir">⇋ Spiegeln</button><button class="chip" id="tCtr">Zentrieren</button></div>
-      <div class="hint">Ziehen verschiebt das Motiv, Mausrad ändert die Größe, Umschalt+Mausrad dreht. Die Linien werden wie Stencil-Transfer auf die Haut „multipliziert“. Eine Perspektiv- oder Krümmungsanpassung gibt es nicht, nutze für Rundungen kleinere Motivteile.</div>
+      <div class="hint" id="tHint">Ziehen verschiebt das Motiv, Mausrad ändert die Größe, Umschalt+Mausrad dreht. Das Motiv legt sich wie ein Stencil-Transfer auf die Haut und folgt der Rundung der Körperstelle: zum Rand hin wird es gestaucht.</div>
     </div>
   </aside>
 </main>
@@ -364,12 +372,12 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
     <kbd>Strg+S</kbd><span>Als PNG speichern</span><kbd>Strg+Umschalt+S</kbd><span>Als PDF speichern</span>
     <kbd>Strg+M</kbd><span>Spiegeln</span><kbd>Strg+Umschalt+M</kbd><span>Kopfüber</span><kbd>Strg+Umschalt+R</kbd><span>90° drehen</span><kbd>Strg+R</kbd><span>Stil zurücksetzen</span>
     <kbd>Strg+1 / 2 / 3</kbd><span>Stencil / Original / Überlagerung</span><kbd>Strg + + / −</kbd><span>Vorschau zoomen</span>
-    <kbd>F2 / F3</kbd><span>Stencil-Editor / Collage</span><kbd>Strg+Mausrad</kbd><span>Zoomen</span><kbd>E / B / L / H</kbd><span>Radierer / Stift / Linie / Hand</span><kbd>T / C / W</kbd><span>Text / Zuschneiden / Freistellen</span><kbd>[ und ]</kbd><span>Werkzeuggröße</span><kbd>Rechtsklick</kbd><span>Kontextmenü (Motiv, Editor)</span><kbd>Strg+Umschalt+A</kbd><span>Zur Collage hinzufügen</span><kbd>Strg+Z / Y</kbd><span>Rückgängig / Wiederholen (Collage)</span><kbd>Entf, Pfeile</kbd><span>Motiv löschen / schieben</span><kbd>Strg+Alt+S / O</kbd><span>Projekt speichern / öffnen</span><kbd>F4</kbd><span>Auf Haut probieren</span><kbd>Strg+,</kbd><span>Einstellungen</span><kbd>F11</kbd><span>Vollbild</span><kbd>F1</kbd><span>Diese Hilfe</span>
+    <kbd>F2 / F3</kbd><span>Stencil-Editor / Collage</span><kbd>Strg+Mausrad</kbd><span>Zoomen</span><kbd>E / B / L / H</kbd><span>Radierer / Stift / Linie / Hand</span><kbd>T / C / W</kbd><span>Text / Zuschneiden / Freistellen</span><kbd>Text anklicken</kbd><span>ziehen = verschieben, Doppelklick/Enter = bearbeiten, Entf, Pfeile, + / −</span><kbd>[ und ]</kbd><span>Werkzeuggröße</span><kbd>Rechtsklick</kbd><span>Kontextmenü (Motiv, Editor)</span><kbd>Strg+Umschalt+A</kbd><span>Zur Collage hinzufügen</span><kbd>Strg+Z / Y</kbd><span>Rückgängig / Wiederholen (Collage)</span><kbd>Entf, Pfeile</kbd><span>Motiv löschen / schieben</span><kbd>Strg+Alt+S / O</kbd><span>Projekt speichern / öffnen</span><kbd>F4</kbd><span>Auf Haut probieren</span><kbd>Strg+,</kbd><span>Einstellungen</span><kbd>F11</kbd><span>Vollbild</span><kbd>F1</kbd><span>Diese Hilfe</span>
   </div>
   <div style="margin-top:12px;text-align:right"><button class="pr" id="kClose">Schließen</button></div>
 </div></div>
 <div class="modal" id="txtM" role="dialog" aria-modal="true" aria-label="Text einfügen"><div class="box">
-  <h2>Text einfügen</h2>
+  <h2 id="txtH">Text einfügen</h2>
   <div class="grid">
     <div class="f"><label for="tText">Text</label><textarea id="tText" rows="2" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 10px" placeholder="z. B. Carpe Diem"></textarea></div>
     <div class="f"><div class="l">Schriftart</div><input type="hidden" id="tFont" value="'Segoe UI',Arial,sans-serif"><button type="button" id="fontPick" aria-haspopup="dialog"><span class="fn" id="fontPickN">Segoe UI</span><span class="hint">Bibliothek …</span></button></div>
@@ -1125,7 +1133,7 @@ function setTool(t){
   if(t!=='H'&&src&&view==='O')setView('S');
   if(t==='C'&&src){$('cropBan').hidden=false;$('cropOk').disabled=true}
 }
-function repaintS(){if(!last)return;const c=$('cvS').getContext('2d');c.clearRect(0,0,last.w,last.h);c.drawImage(paintInk(last,$('color').value,edits),0,0);updEd()}
+function repaintS(){if(!last)return;const c=$('cvS').getContext('2d');c.clearRect(0,0,last.w,last.h);c.drawImage(paintInk(last,$('color').value,edits),0,0);updEd();if(typeof txBoxUpd==='function')txBoxUpd()}
 function undoEdit(){if(!eHist.length)return;eFut.push(JSON.stringify(edits));edits=JSON.parse(eHist.pop());repaintS()}
 function redoEdit(){if(!eFut.length)return;eHist.push(JSON.stringify(edits));edits=JSON.parse(eFut.pop());repaintS()}
 function clearEdits(){if(!edits.length)return;eHist.push(JSON.stringify(edits));eFut=[];edits=[];repaintS();toast('Korrekturen gelöscht (Strg+Z holt sie zurück).')}
@@ -1231,7 +1239,7 @@ function ensureFont(css,b){
   if(document.fonts.check(spec)||fontWait.has(spec))return;fontWait.add(spec);
   document.fonts.load(spec).then(()=>{fontWait.delete(spec);fontsRepaint()}).catch(()=>fontWait.delete(spec));
 }
-let fpT=0;function fontsRepaint(){clearTimeout(fpT);fpT=setTimeout(()=>{try{if(typeof repaintS==='function')repaintS();if(typeof C!=='undefined'){for(const i of C.items)i.key='';if(typeof inkSoon==='function')inkSoon()}if(typeof tryPaint==='function')tryPaint()}catch(e){}},60)}
+let fpT=0;function fontsRepaint(){clearTimeout(fpT);fpT=setTimeout(()=>{try{if(typeof repaintS==='function')repaintS();if(typeof C!=='undefined'){for(const i of C.items)i.key='';if(typeof inkSoon==='function')inkSoon()}if(typeof ws!=='undefined'&&ws==='T'&&typeof tryDraw==='function')tryDraw()}catch(e){}},60)}
 async function warmFonts(eds){const set=new Map();for(const e of eds||[])if(e&&e.t==='x'&&e.f){const m=/^\s*'([^']+)'/.exec(e.f);if(m)set.set(m[1]+(e.b?'b':''),[m[1],e.b])}
   await Promise.all([...set.values()].map(([f,b])=>document.fonts.load((b?'700':'400')+' 20px "'+f+'"').catch(()=>{})))}
 const SRCN={bundled:'Mitgeliefert',system:'System',own:'Eigene',online:'Online geladen'};
@@ -1347,51 +1355,236 @@ function setTextFont(e){$('tFont').value=fontCss(e);$('fontPickN').textContent=e
 $('sFonts').onclick=()=>{$('setM').classList.remove('on');openFonts(null)};
 $('fontPick').onclick=()=>openFonts(e=>setTextFont(e));
 /* Text */
-let txtPos=null;
+let txtPos=null,txEdit=-1,selIdx=-1;
 function tPrev(){const p=$('tPrev');ensureFont($('tFont').value,$('tBold').checked);p.textContent=$('tText').value||'Vorschau';p.style.fontFamily=$('tFont').value;p.style.fontWeight=$('tBold').checked?'700':'400';p.style.fontStyle=$('tItal').checked?'italic':'normal';p.style.fontSize=Math.min(80,Math.max(14,$('tSize').value*0.5))+'px';p.style.transform='rotate('+$('tAng').value+'deg)';$('o_tSize').textContent=$('tSize').value;$('o_tAng').textContent=$('tAng').value+'°'}
 for(const id of ['tText','tFont','tBold','tItal','tSize','tAng'])$(id).addEventListener('input',tPrev);
-function textAt(p){txtPos=p;tPrev();$('txtM').classList.add('on');$('tText').focus()}
+function openTxt(edit){$('txtH').textContent=edit?'Text bearbeiten':'Text einfügen';$('tOk').textContent=edit?'Übernehmen':'Einfügen';tPrev();$('txtM').classList.add('on');$('tText').focus()}
+function textAt(p){txEdit=-1;txtPos=p;openTxt(false)}
+function editText(i){const e=edits[i];if(!e||e.t!=='x')return;txEdit=i;txtPos=[e.x,e.y];selIdx=i;
+  $('tText').value=e.tx;$('tFont').value=e.f;const fam=(/^\s*'([^']+)'/.exec(e.f)||[])[1]||'Schrift';$('fontPickN').textContent=fam;$('fontPickN').style.fontFamily=e.f;
+  $('tBold').checked=!!e.b;$('tItal').checked=!!e.i;$('tSize').value=e.fs;$('tAng').value=e.ang||0;openTxt(true)}
 $('tNo').onclick=()=>$('txtM').classList.remove('on');
+const pushH=()=>{eHist.push(JSON.stringify(edits));if(eHist.length>100)eHist.shift();eFut=[]};
 $('tOk').onclick=()=>{
   const tx=$('tText').value.trim();if(!tx||!txtPos){$('txtM').classList.remove('on');return}
-  eHist.push(JSON.stringify(edits));eFut=[];
-  edits.push({t:'x',tx,f:$('tFont').value,fs:+$('tSize').value,b:$('tBold').checked,i:$('tItal').checked,ang:+$('tAng').value,x:txtPos[0],y:txtPos[1],m:[1,0,0,1]});
-  $('txtM').classList.remove('on');repaintS();toast('Text eingefügt. Mit Strg+Z entfernen oder mit dem Radierer ändern.');
+  const nf={tx,f:$('tFont').value,fs:+$('tSize').value,b:$('tBold').checked,i:$('tItal').checked,ang:+$('tAng').value};
+  pushH();
+  if(txEdit>=0&&edits[txEdit]&&edits[txEdit].t==='x'){Object.assign(edits[txEdit],nf);selIdx=txEdit;toast('Text geändert.')}
+  else{edits.push(Object.assign({t:'x',x:txtPos[0],y:txtPos[1],m:[1,0,0,1]},nf));selIdx=edits.length-1;toast('Text eingefügt. Zum Verschieben ziehen, Doppelklick zum Bearbeiten, Entf zum Löschen.')}
+  txEdit=-1;$('txtM').classList.remove('on');repaintS();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('txtM').classList.remove('on')});
+/* Text-Objekte: auswählen, verschieben, bearbeiten */
+const txCtx=document.createElement('canvas').getContext('2d');
+function txMet(e,cw,ch){const L=Math.max(cw,ch),fs=Math.max(4,e.fs/1000*L);txCtx.font=(e.i?'italic ':'')+(e.b?'bold ':'')+fs+'px '+e.f;const ln=String(e.tx).split('\n');let w=0;for(const t of ln)w=Math.max(w,txCtx.measureText(t).width);return {w:Math.max(w,fs*.5),h:ln.length*fs*1.15,fs}}
+function txHit(u,v){
+  const cs=$('cvS'),W=cs.width,H=cs.height;if(!W)return -1;
+  for(let i=edits.length-1;i>=0;i--){const e=edits[i];if(e.t!=='x')continue;const m=e.m||[1,0,0,1],det=m[0]*m[3]-m[1]*m[2];if(Math.abs(det)<1e-6)continue;
+    const px=(u-e.x)*W,py=(v-e.y)*H,qx=(m[3]*px-m[1]*py)/det,qy=(-m[2]*px+m[0]*py)/det,a=(e.ang||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),lx=c*qx+sn*qy,ly=-sn*qx+c*qy,mt=txMet(e,W,H),pad=mt.fs*.2;
+    if(Math.abs(lx)<=mt.w/2+pad&&Math.abs(ly)<=mt.h/2+pad)return i}
+  return -1;
+}
+function txBoxUpd(){
+  const b=$('txBox'),e=edits[selIdx],cs=$('cvS');
+  if(!e||e.t!=='x'||ws!=='S'||!src||!cs.width||view==='O'){b.hidden=true;return}
+  const m=txMet(e,cs.width,cs.height),k=$('holder').clientWidth/cs.width,w=m.w*k+14,h=m.h*k+10,mm=e.m||[1,0,0,1];
+  b.hidden=false;b.style.width=w+'px';b.style.height=h+'px';b.style.left='calc('+(e.x*100)+'% - '+(w/2)+'px)';b.style.top='calc('+(e.y*100)+'% - '+(h/2)+'px)';
+  b.style.transform='matrix('+mm[0]+','+mm[2]+','+mm[1]+','+mm[3]+',0,0) rotate('+(e.ang||0)+'deg)';
+}
+new ResizeObserver(()=>txBoxUpd()).observe($('holder'));
+(()=>{
+  const v=$('view'),cs=$('cvS');let d=null;
+  const norm=e=>{const r=cs.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+  const act=e=>src&&ws==='S'&&view!=='O'&&(tool==='H'||tool==='T');
+  v.addEventListener('pointerdown',e=>{
+    if(!act(e)||e.button!==0)return;const p=norm(e),i=txHit(p[0],p[1]);
+    if(i<0){if(selIdx>=0&&tool==='H'){selIdx=-1;txBoxUpd()}return}
+    e.preventDefault();e.stopImmediatePropagation();selIdx=i;txBoxUpd();d={i,u:p[0],v:p[1],ox:edits[i].x,oy:edits[i].y,moved:false,raf:0};v.setPointerCapture(e.pointerId);
+  },true);
+  v.addEventListener('pointermove',e=>{
+    if(!d){if(act(e)){const p=norm(e);v.style.cursor=txHit(p[0],p[1])>=0?'move':(tool==='H'?'':'crosshair')}return}
+    const p=norm(e),en=edits[d.i];if(!en)return;if(!d.moved){if(Math.hypot(p[0]-d.u,p[1]-d.v)<0.004)return;d.moved=true;pushH()}
+    en.x=clamp(d.ox+p[0]-d.u,-0.2,1.2);en.y=clamp(d.oy+p[1]-d.v,-0.2,1.2);if(!d.raf)d.raf=requestAnimationFrame(()=>{d.raf=0;repaintS()});
+  },true);
+  const end=()=>{if(!d)return;if(d.raf)cancelAnimationFrame(d.raf);const mv=d.moved;d=null;if(mv)repaintS()};
+  v.addEventListener('pointerup',end,true);v.addEventListener('pointercancel',end,true);
+  v.addEventListener('dblclick',e=>{if(!act(e))return;const p=norm(e),i=txHit(p[0],p[1]);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();editText(i)},true);
+  let lastN=0;
+  document.addEventListener('keydown',e=>{
+    if(selIdx<0||ws!=='S'||!src||e.ctrlKey||e.metaKey||e.altKey||/^(input|select|textarea)$/i.test(e.target.tagName)||document.querySelector('.modal.on'))return;
+    const en=edits[selIdx];if(!en||en.t!=='x'){selIdx=-1;txBoxUpd();return}
+    const k=e.key,quiet=()=>{const n=Date.now(),q=n-lastN>700;lastN=n;if(q)pushH()};
+    if(k==='Delete'||k==='Backspace'){e.preventDefault();pushH();edits.splice(selIdx,1);selIdx=-1;repaintS();toast('Text gelöscht (Strg+Z holt ihn zurück).')}
+    else if(k==='Escape'){selIdx=-1;txBoxUpd()}
+    else if(k==='Enter'){e.preventDefault();editText(selIdx)}
+    else if(k.startsWith('Arrow')){e.preventDefault();quiet();const st=(e.shiftKey?10:1);en.x+=({ArrowLeft:-st,ArrowRight:st}[k]||0)/cs.width;en.y+=({ArrowUp:-st,ArrowDown:st}[k]||0)/cs.height;repaintS()}
+    else if(k==='+'||k==='-'){e.preventDefault();quiet();en.fs=clamp(Math.round(en.fs*(k==='+'?1.1:1/1.1)*10)/10,4,400);repaintS()}
+  });
+})();
 /* Druck kräftiger */
 for(const [id,o] of [['bst','o_bst'],['cBst','o_cBst']])$(id).addEventListener('input',()=>{boostMm=+$(id).value;$('bst').value=$('cBst').value=boostMm;$('o_bst').textContent=$('o_cBst').textContent=boostMm.toFixed(2).replace('.',',')});
 
 
 /* ===================== Auf Haut probieren ===================== */
-const T={photo:null,x:.5,y:.5,sz:40,rot:0,op:90,mir:false,name:'foto'};let tryOv=null;
-async function tryLoad(f){
+const T={photo:null,key:'',tone:'hell',cm:0,maps:null,x:.5,y:.5,sz:40,rot:0,op:90,mir:false,curv:100,rad:35,ax:90,name:'foto',own:null};let tryOv=null;
+const TONES={hell:'#f3d2b8',mittel:'#e2b18b',braun:'#c99673'};
+const soft=(x,blur,alpha,color,fn)=>{x.save();x.globalCompositeOperation='source-atop';x.filter='blur('+blur+'px)';x.globalAlpha=alpha;x.strokeStyle=x.fillStyle=color;x.lineCap='round';x.lineJoin='round';fn();x.restore()};
+const ell=(x,cx,cy,rx,ry,rot)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,rot||0,0,6.2832);x.fill()};
+const line=(x,w,pts)=>{x.lineWidth=w;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)x.lineTo(pts[i][0],pts[i][1]);x.stroke()};
+const TORSO_B=[[[600,-80,100],[600,170,105]],[[90,330,135],[600,260,190],[1110,330,135]],[[600,300,350],[600,1250,330]],[[30,330,150],[-60,800,140]],[[1170,330,150],[1260,800,140]]];
+const TPL=[
+ {k:'unterarm',n:'Unterarm',w:1200,h:800,cm:26,c:[.5,.5],limbs:[[[-60,370,215],[420,395,185],[850,420,150],[1280,440,125]]],
+  det:(x)=>{soft(x,5,.16,'#6a7fb8',()=>line(x,7,[[250,320],[560,310],[820,350],[1150,385]]));soft(x,30,.2,'#fff',()=>ell(x,700,340,320,60,.04));soft(x,22,.12,'#7a3d2a',()=>ell(x,500,500,300,50,.06))}},
+ {k:'oberarm',n:'Oberarm',w:1000,h:1100,cm:25,c:[.5,.45],limbs:[[[500,-80,250],[500,250,215],[510,620,190],[510,1180,165]]],
+  det:(x)=>{soft(x,30,.2,'#fff',()=>ell(x,470,420,80,210,0));soft(x,26,.12,'#7a3d2a',()=>ell(x,600,800,70,200,0))}},
+ {k:'ruecken',n:'Oberer Rücken / Schulterblatt',w:1200,h:1100,cm:33,c:[.4,.55],limbs:TORSO_B,
+  det:(x)=>{soft(x,9,.22,'#6b3a2a',()=>line(x,12,[[600,210],[600,640],[600,1100]]));soft(x,36,.12,'#6b3a2a',()=>{ell(x,380,650,150,190,-.25);ell(x,820,650,150,190,.25)});soft(x,34,.18,'#fff',()=>{ell(x,360,590,90,120,-.25);ell(x,840,590,90,120,.25);ell(x,600,300,160,50,0)})}},
+ {k:'brust',n:'Brust',w:1200,h:1100,cm:33,c:[.35,.5],limbs:TORSO_B,
+  det:(x)=>{soft(x,6,.22,'#6b3a2a',()=>{line(x,8,[[600,340],[420,310],[250,320]]);line(x,8,[[600,340],[780,310],[950,320]])});soft(x,5,.2,'#fff',()=>{line(x,6,[[560,365],[420,340],[270,348]]);line(x,6,[[640,365],[780,340],[930,348]])});
+   soft(x,12,.2,'#6b3a2a',()=>{line(x,10,[[600,400],[600,820]]);x.beginPath();x.moveTo(270,640);x.quadraticCurveTo(450,780,590,700);x.moveTo(930,640);x.quadraticCurveTo(750,780,610,700);x.lineWidth=14;x.stroke()});soft(x,40,.14,'#fff',()=>{ell(x,420,560,130,100,0);ell(x,780,560,130,100,0)})}},
+ {k:'rippen',n:'Rippen / Seite',w:900,h:1200,cm:25,c:[.45,.4],limbs:[[[430,-80,300],[400,420,265],[440,900,285],[470,1300,320]]],
+  det:(x)=>{soft(x,7,.1,'#6b3a2a',()=>{for(let i=0;i<7;i++){const y=160+i*95;x.lineWidth=7;x.beginPath();x.moveTo(250,y);x.quadraticCurveTo(420,y+60,590,y+15);x.stroke()}});soft(x,40,.16,'#fff',()=>ell(x,330,600,70,330,0))}},
+ {k:'oberschenkel',n:'Oberschenkel',w:1000,h:1200,cm:36,c:[.5,.5],limbs:[[[500,-80,265],[500,500,240],[510,1280,195]]],
+  det:(x)=>{soft(x,34,.2,'#fff',()=>ell(x,440,520,70,330,0));soft(x,30,.12,'#7a3d2a',()=>ell(x,620,700,60,300,0))}},
+ {k:'wade',n:'Wade / Unterschenkel',w:900,h:1200,cm:30,c:[.45,.4],limbs:[[[470,-80,150],[450,330,215],[460,700,155],[470,1280,100]],[[400,380,205],[420,520,170]]],
+  det:(x)=>{soft(x,12,.13,'#7a3d2a',()=>line(x,12,[[470,220],[430,460],[450,760]]));soft(x,30,.2,'#fff',()=>ell(x,390,380,60,170,.05));soft(x,26,.12,'#7a3d2a',()=>ell(x,600,800,40,260,0))}},
+ {k:'hand',n:'Handrücken / Finger',w:1000,h:1300,cm:25,c:[.5,.55],limbs:[[[500,1380,160],[500,1000,150]],[[500,860,205],[500,640,215]],[[372,470,50],[352,300,40],[340,120,33]],[[480,440,52],[478,230,42],[476,40,34]],[[590,460,49],[612,270,40],[626,100,32]],[[690,540,42],[722,380,34],[742,250,28]],[[300,820,62],[190,690,52],[120,560,42],[80,450,34]],[[372,560,60],[400,640,100]],[[590,560,58],[560,640,100]]],
+  det:(x)=>{soft(x,6,.18,'#fff',()=>{for(const [kx,ky] of [[372,500],[480,480],[590,490],[690,560]])line(x,10,[[kx,ky],[500+(kx-500)*.3,1000]])});soft(x,5,.15,'#6b3a2a',()=>{for(const [kx,ky] of [[372,500],[480,480],[590,490],[690,560]])line(x,5,[[kx+14,ky],[500+(kx-500)*.3+14,1000]])});
+   soft(x,9,.2,'#fff',()=>{for(const [kx,ky] of [[372,480],[482,455],[592,470],[690,555]])ell(x,kx,ky,34,24,0)});
+   x.save();x.globalCompositeOperation='source-atop';x.globalAlpha=.5;x.fillStyle='#f7dcd6';x.strokeStyle='#c9a099';x.lineWidth=2;for(const [nx,ny,rx,ry,rt] of [[340,118,22,30,.05],[476,32,24,31,0],[626,98,22,29,-.05],[742,252,19,25,-.1],[84,446,22,26,.6]]){x.beginPath();x.ellipse(nx,ny,rx,ry,rt,0,6.2832);x.fill();x.stroke()}x.restore()}},
+ {k:'nacken',n:'Nacken / Schulter',w:1000,h:1000,cm:33,c:[.5,.5],limbs:[[[500,-80,170],[500,520,185]],[[-100,820,210],[500,690,260],[1100,820,210]],[[500,900,420],[500,1200,420]]],
+  det:(x)=>{soft(x,12,.2,'#6b3a2a',()=>line(x,12,[[500,260],[500,900]]));soft(x,40,.18,'#fff',()=>{ell(x,330,720,170,50,-.2);ell(x,670,720,170,50,.2)});soft(x,14,.12,'#6b3a2a',()=>ell(x,500,560,28,22,0))}}
+];
+const TC=new Map(),MC=new Map();
+function skinTpl(tp,tone){
+  const key=tp.k+tone;if(TC.has(key))return TC.get(key);
+  const W=tp.w,H=tp.h,s=Math.min(W,H),P=Math.round(s*.35),PW=W+2*P,PH=H+2*P,mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const m=mk(PW,PH),mx=m.getContext('2d');mx.fillStyle='#000';mx.translate(P,P);
+  for(const limb of tp.limbs){mx.beginPath();for(let i=0;i<limb.length-1;i++){const A=limb[i],B=limb[i+1],n=Math.max(2,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/3));for(let j=0;j<=n;j++){const t=j/n,cx=A[0]+(B[0]-A[0])*t,cy=A[1]+(B[1]-A[1])*t,r=A[2]+(B[2]-A[2])*t;mx.moveTo(cx+r,cy);mx.arc(cx,cy,r,0,6.2832)}}mx.fill()}
+  const bl=(px,dx,dy)=>{const c=mk(PW,PH),x=c.getContext('2d',{willReadFrequently:true});x.filter='blur('+px+'px)';x.drawImage(m,dx||0,dy||0);return x.getImageData(P,P,W,H).data};
+  const b1=bl(s*.03),b2=bl(s*.09),lp=bl(s*.06,-s*.035,-s*.045),ln=bl(s*.06,s*.035,s*.045),ma=m.getContext('2d',{willReadFrequently:true}).getImageData(P,P,W,H).data;
+  const hex=TONES[tone]||TONES.hell,br=parseInt(hex.slice(1,3),16),bg=parseInt(hex.slice(3,5),16),bb=parseInt(hex.slice(5,7),16);
+  const out=mk(W,H),ox=out.getContext('2d',{willReadFrequently:true}),id=ox.createImageData(W,H),d=id.data,sm=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
+  for(let i=0;i<W*H;i++){const o=i*4,a=ma[o+3];if(!a)continue;
+    const e1=sm(.45,.97,b1[o+3]/255),e2=b2[o+3]/255,l=(lp[o+3]-ln[o+3])/255;
+    let f=.6+.3*e1+.1*e2+.6*l;f=f<.36?.36:f>1.16?1.16:f;const sh=Math.max(0,1-f),g=(Math.random()-.5)*7;
+    d[o]=Math.min(255,br*f*(1+.07*sh)+g);d[o+1]=Math.min(255,bg*f*(1-.1*sh)+g);d[o+2]=Math.min(255,bb*f*(1-.18*sh)+g);d[o+3]=a}
+  ox.putImageData(id,0,0);if(tp.det)tp.det(ox,W,H);
+  const R=mk(W,H),x=R.getContext('2d'),gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#e3e6eb');gr.addColorStop(1,'#f5f6f8');x.fillStyle=gr;x.fillRect(0,0,W,H);
+  x.save();x.filter='blur('+(s*.02)+'px)';x.globalAlpha=.28;x.drawImage(m,P,P,W,H,s*.012,s*.028,W,H);x.restore();x.drawImage(out,0,0);
+  TC.set(key,R);return R;
+}
+/* Rundungsmodell: jedes Körperteil besteht aus Zylindern; Hautpunkte werden in „abgerollte“ Koordinaten umgerechnet */
+function tplMaps(tp){
+  if(MC.has(tp.k))return MC.get(tp.k);
+  const W=tp.w,H=tp.h,U=new Float32Array(W*H).fill(NaN),V=new Float32Array(W*H).fill(NaN),best=new Float32Array(W*H).fill(9);
+  for(const limb of tp.limbs)for(let i=0;i<limb.length-1;i++){
+    const A=limb[i],B=limb[i+1],dx=B[0]-A[0],dy=B[1]-A[1],len2=dx*dx+dy*dy||1,rm=Math.max(A[2],B[2]);
+    const x0=Math.max(0,Math.floor(Math.min(A[0],B[0])-rm)),x1=Math.min(W-1,Math.ceil(Math.max(A[0],B[0])+rm)),y0=Math.max(0,Math.floor(Math.min(A[1],B[1])-rm)),y1=Math.min(H-1,Math.ceil(Math.max(A[1],B[1])+rm));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const t=Math.min(1,Math.max(0,((x-A[0])*dx+(y-A[1])*dy)/len2)),ax=A[0]+dx*t,ay=A[1]+dy*t,r=A[2]+(B[2]-A[2])*t,vx=x-ax,vy=y-ay,d=Math.hypot(vx,vy);
+      if(d>=r)continue;const q=d/r,ix=y*W+x;if(q>=best[ix])continue;best[ix]=q;
+      const un=r*Math.asin(Math.min(q,.985)),f=d>1e-6?un/d:0;U[ix]=ax+vx*f;V[ix]=ay+vy*f}}
+  const m={U,V,W,H};MC.set(tp.k,m);return m;
+}
+function setTpl(k,keepPos){
+  const tp=TPL.find(t=>t.k===k)||TPL[0];
+  T.photo=skinTpl(tp,T.tone);T.key=tp.k;T.cm=tp.cm;T.maps=tplMaps(tp);T.own=null;T.name=tp.n;T.work=null;
+  if(!keepPos){T.x=tp.c[0];T.y=tp.c[1];realSize()}
+  $('tSave').disabled=false;$('thint').hidden=true;tryUi();if(ws==='T')tryDraw();
+}
+function motifCm(){if($('tSrc').value==='C'&&C.items.length){const pp=PAPER[C.paper]||PAPER.A4;return (C.land?pp[1]:pp[0])/10}return parseFloat($('wcm').value)||0}
+function realSize(){const mc=motifCm();if(T.cm&&mc){T.sz=clamp(Math.round(mc/T.cm*100),5,250);$('tSz').value=T.sz;$('o_tSz').textContent=T.sz+' %'}}
+function tryUi(){
+  const tpl=!!T.maps;$('tToneW').hidden=!tpl;$('tReal').hidden=!tpl;$('tRadW').hidden=tpl;$('tAxW').hidden=tpl;
+  $('tSaveSkin').hidden=!(T.photo&&!tpl&&!T.own);$('tDelSkin').hidden=!T.own;
+  const mc=motifCm();$('tInfo').textContent=tpl&&mc?'Vorlage ≈ '+T.cm+' cm breit · Motiv ≈ '+mc.toFixed(1).replace('.',',')+' cm':'';
+}
+async function tryLoad(f,own){
   const c=await decodeToCanvas(f);if(!c){toast('Dieses Foto kann nicht gelesen werden.');return}
-  T.photo=c;T.name=(f.name||'foto').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)||'foto';$('tSave').disabled=false;$('thint').hidden=true;if(ws!=='T')setWs('T');else tryDraw();
+  T.photo=c;T.maps=null;T.cm=0;T.work=null;T.key='cur';T.own=own||null;T.name=own?own.name:((f.name||'foto').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)||'foto');T._file=f;
+  $('tSave').disabled=false;$('thint').hidden=true;fillKinds(own?'own:'+own.id:'cur');tryUi();if(ws!=='T')setWs('T');else tryDraw();
 }
 async function tryOverlay(){
   if(tryOv)return tryOv;
   if($('tSrc').value==='C'&&C.items.length){const r=await collRender({dpi:150,cap:1600,transp:true,noExtras:true});tryOv=r.c}
   else if(src){const a=finalAspect(),L=1400;let fw,fh;if(a>=1){fw=L;fh=Math.round(L/a)}else{fh=L;fw=Math.round(L*a)}tryOv=paintInk(runPipeline(fw,fh),$('color').value,edits)}
-  return tryOv;
+  T.ovS=null;return tryOv;
 }
-function tryPaint(x,W,H,ov){
-  x.drawImage(T.photo,0,0,W,H);if(!ov)return;
-  const w=T.sz/100*W,h=w*ov.height/ov.width;x.save();x.translate(T.x*W,T.y*H);x.rotate(T.rot*Math.PI/180);x.scale(T.mir?-1:1,1);x.globalAlpha=T.op/100;x.globalCompositeOperation='multiply';x.drawImage(ov,-w/2,-h/2,w,h);x.restore();
+/* Motiv auf Haut rechnen: W×H = Auflösung des Ergebnisses */
+function tryCompose(base,W,H,ov,maps){
+  const out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d',{willReadFrequently:true});x.drawImage(base,0,0,W,H);
+  if(!ov)return out;
+  const wpx=T.sz/100*W,ow=Math.max(8,Math.min(2400,Math.round(wpx*1.5))),oh=Math.max(4,Math.round(ow*ov.height/ov.width)),hpx=wpx*oh/ow;
+  if(!T.ovS||T.ovS.ow!==ow||T.ovS.src!==ov){const c=document.createElement('canvas');c.width=ow;c.height=oh;const cx=c.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';cx.drawImage(ov,0,0,ow,oh);T.ovS={ow,src:ov,d:cx.getImageData(0,0,ow,oh).data}}
+  const od=T.ovS.d,id=x.getImageData(0,0,W,H),d=id.data,k=T.curv/100,op=T.op/100,rad=T.rot*Math.PI/180,cr=Math.cos(rad),sr=Math.sin(rad),mir=T.mir?-1:1;
+  const cxI=T.x*W,cyI=T.y*H,fx=ow/wpx,fy=oh/hpx;let cU=cxI,cV=cyI;
+  const U=maps&&maps.U,V=maps&&maps.V,sx0=maps?W/maps.W:1;
+  if(maps){const ci=Math.round(clamp(cyI,0,H-1))*W+Math.round(clamp(cxI,0,W-1));if(U[ci]===U[ci]){cU=cxI+(U[ci]-cxI)*k;cV=cyI+(V[ci]-cyI)*k}}
+  const th=T.ax*Math.PI/180,ca=Math.cos(th),sa=Math.sin(th),R=Math.max(10,T.rad/100*W);
+  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){
+    let u,v;
+    if(maps){const i=y*W+xx,uu=U[i];if(uu!==uu)continue;u=xx+(uu-xx)*k;v=y+(V[i]-y)*k}
+    else if(k>0){const dx=xx-cxI,dy=y-cyI,a=dx*ca+dy*sa,l=-dx*sa+dy*ca,ql=l/R,al=Math.abs(ql),lu=al<.985?R*Math.asin(ql):(ql<0?-1:1)*(R*1.397+(al-.985)*R*4),lk=l+(lu-l)*k;u=cxI+a*ca-lk*sa;v=cyI+a*sa+lk*ca}
+    else{u=xx;v=y}
+    const dx=u-cU,dy=v-cV,lx=(cr*dx+sr*dy)*mir,ly=-sr*dx+cr*dy,sx=(lx+wpx/2)*fx-.5,sy=(ly+hpx/2)*fy-.5;
+    if(sx<-.5||sy<-.5||sx>ow-.5||sy>oh-.5)continue;
+    const x0=Math.floor(sx),y0=Math.floor(sy),tx=sx-x0,ty=sy-y0,x1=Math.min(ow-1,x0+1),y1=Math.min(oh-1,y0+1),xa=Math.max(0,x0),ya=Math.max(0,y0);
+    const a=(od[(ya*ow+xa)*4+3]*(1-tx)*(1-ty)+od[(ya*ow+x1)*4+3]*tx*(1-ty)+od[(y1*ow+xa)*4+3]*(1-tx)*ty+od[(y1*ow+x1)*4+3]*tx*ty)/255;
+    if(a<.004)continue;const q=(ya*ow+xa)*4,o=(y*W+xx)*4,m=op*a;
+    d[o]*=1-m*(1-od[q]/255);d[o+1]*=1-m*(1-od[q+1]/255);d[o+2]*=1-m*(1-od[q+2]/255)}
+  x.putImageData(id,0,0);return out;
 }
+function workBase(){ /* Arbeitsauflösung für die Vorschau (Fotos max. 1100 px) */
+  if(T.maps)return T.photo;
+  if(!T.work){const k=Math.min(1,1100/Math.max(T.photo.width,T.photo.height)),w=Math.round(T.photo.width*k),h=Math.round(T.photo.height*k);if(k===1)T.work=T.photo;else{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(T.photo,0,0,w,h);T.work=c}}
+  return T.work;
+}
+let tdBusy=false,tdAgain=false;
 async function tryDraw(){
   const cv=$('cvT'),box=$('tview');if(ws!=='T')return;
-  if(!T.photo){cv.width=cv.height=1;$('twrap').style.width='min(100%,520px)';$('twrap').style.height='300px';$('thint').hidden=false;return}
-  const aw=Math.max(160,box.clientWidth-26),ah=Math.max(160,(matchMedia('(min-width:901px)').matches?box.clientHeight:700)-26),k=Math.min(aw/T.photo.width,ah/T.photo.height),W=Math.round(T.photo.width*k),H=Math.round(T.photo.height*k),dpr=Math.min(2,devicePixelRatio||1);
-  $('twrap').style.width=W+'px';$('twrap').style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
-  const ov=await tryOverlay().catch(()=>null);tryPaint(cv.getContext('2d'),cv.width,cv.height,ov);
-  $('tInfo').textContent=ov?'':'Kein Motiv vorhanden: erst im Editor ein Bild laden oder Motive in der Collage anordnen.';
-  $('tStat').textContent=T.photo?'Ziehen = verschieben · Mausrad = Größe · Umschalt+Mausrad = drehen':'';
+  if(!T.photo){setTpl('unterarm');return}
+  if(tdBusy){tdAgain=true;return}tdBusy=true;
+  try{
+    const aw=Math.max(160,box.clientWidth-26),ah=Math.max(160,(matchMedia('(min-width:901px)').matches?box.clientHeight:700)-26),k=Math.min(aw/T.photo.width,ah/T.photo.height),W=Math.round(T.photo.width*k),H=Math.round(T.photo.height*k),dpr=Math.min(2,devicePixelRatio||1);
+    $('twrap').style.width=W+'px';$('twrap').style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    const ov=await tryOverlay().catch(()=>null),wb=workBase(),res=tryCompose(wb,wb.width,wb.height,ov,T.maps);
+    const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(res,0,0,cv.width,cv.height);
+    tryUi();if(!ov)$('tInfo').textContent='Kein Motiv vorhanden: erst im Editor ein Bild laden oder Motive in der Collage anordnen.';
+    $('tStat').textContent='Ziehen = verschieben · Mausrad = Größe · Umschalt+Mausrad = drehen';
+  }finally{tdBusy=false;if(tdAgain){tdAgain=false;requestAnimationFrame(tryDraw)}}
 }
+/* Auswahl: Vorlagen und eigene Fotos (im Programm gespeichert) */
+const skinDB=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('stencil-studio',1);r.onupgradeneeded=()=>r.result.createObjectStore('skins',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const skinOp=async(mode,fn)=>{const db=await skinDB();return new Promise((res,rej)=>{const tx=db.transaction('skins',mode),st=tx.objectStore('skins'),r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})};
+let skins=[];
+async function skinsLoad(){try{skins=(await skinOp('readonly',s=>s.getAll()))||[]}catch(e){skins=[]}fillKinds()}
+function fillKinds(sel){
+  const k=$('tKind');k.textContent='';const g1=document.createElement('optgroup');g1.label='Vorlagen';for(const t of TPL){const o=document.createElement('option');o.value='tpl:'+t.k;o.textContent=t.n;g1.append(o)}k.append(g1);
+  if(skins.length){const g2=document.createElement('optgroup');g2.label='Meine Fotos';for(const s of skins){const o=document.createElement('option');o.value='own:'+s.id;o.textContent=s.name;g2.append(o)}k.append(g2)}
+  const cur=document.createElement('option');cur.value='cur';cur.textContent='Geladenes Foto';cur.hidden=T.key!=='cur'&&!sel;k.append(cur);
+  k.value=sel||(T.maps?'tpl:'+T.key:T.own?'own:'+T.own.id:T.photo?'cur':'tpl:unterarm');
+}
+$('tKind').onchange=async()=>{
+  const v=$('tKind').value;if(v.startsWith('tpl:')){setTpl(v.slice(4))}
+  else if(v.startsWith('own:')){const s=skins.find(x=>x.id===v.slice(4));if(s){T.x=T.y=.5;await tryLoad(new File([s.blob],s.name),s)}}
+};
+$('tTone').onchange=()=>{T.tone=$('tTone').value;if(T.maps)setTpl(T.key,true)};
+$('tReal').onclick=()=>{realSize();tryDraw()};
+$('tSaveSkin').onclick=async()=>{
+  if(!T._file)return;const nm=prompt('Name für dieses Foto:',T.name||'Foto');if(!nm)return;
+  const rec={id:'s'+Date.now().toString(36),name:nm.slice(0,40),blob:T._file};
+  try{await skinOp('readwrite',s=>s.put(rec));T.own=rec;skins.push(rec);fillKinds('own:'+rec.id);tryUi();toast('Foto gemerkt. Es steht jetzt unter „Meine Fotos“.')}catch(e){toast('Speichern nicht möglich.')}
+};
+$('tDelSkin').onclick=async()=>{
+  const o=T.own;if(!o||!confirm('Foto „'+o.name+'“ aus „Meine Fotos“ entfernen?'))return;
+  try{await skinOp('readwrite',s=>s.delete(o.id))}catch(e){}skins=skins.filter(x=>x.id!==o.id);T.own=null;setTpl('unterarm');fillKinds('tpl:unterarm');toast('Entfernt.')
+};
+fillKinds();skinsLoad();
 $('tOpen').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>i.files[0]&&tryLoad(i.files[0]);i.click()};
-$('tSrc').onchange=()=>{tryOv=null;tryDraw()};
-for(const [id,k,o,suf] of [['tSz','sz','o_tSz',' %'],['tRot','rot','o_tRot','°'],['tOp','op','o_tOp',' %']])$(id).addEventListener('input',()=>{T[k]=+$(id).value;$(o).textContent=$(id).value+suf;tryDraw()});
-$('tMir').onclick=()=>{T.mir=!T.mir;$('tMir').setAttribute('aria-pressed',String(T.mir));tryDraw()};$('tCtr').onclick=()=>{T.x=T.y=.5;tryDraw()};
+$('tSrc').onchange=()=>{tryOv=null;if(T.maps)realSize();tryDraw()};
+for(const [id,k,o,suf] of [['tSz','sz','o_tSz',' %'],['tRot','rot','o_tRot','°'],['tOp','op','o_tOp',' %'],['tCurv','curv','o_tCurv',' %'],['tRad','rad','o_tRad',' %'],['tAx','ax','o_tAx','°']])$(id).addEventListener('input',()=>{T[k]=+$(id).value;$(o).textContent=$(id).value+suf;tryDraw()});
+$('tMir').onclick=()=>{T.mir=!T.mir;$('tMir').setAttribute('aria-pressed',String(T.mir));tryDraw()};$('tCtr').onclick=()=>{const tp=TPL.find(t=>t.k===T.key);T.x=tp?tp.c[0]:.5;T.y=tp?tp.c[1]:.5;tryDraw()};
 (()=>{const cv=$('cvT');let st=null;
   cv.addEventListener('pointerdown',e=>{if(!T.photo||e.button!==0)return;const r=cv.getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:T.x,oy:T.y,w:r.width,h:r.height};cv.setPointerCapture(e.pointerId)});
   cv.addEventListener('pointermove',e=>{if(!st)return;T.x=clamp(st.ox+(e.clientX-st.x)/st.w,-.2,1.2);T.y=clamp(st.oy+(e.clientY-st.y)/st.h,-.2,1.2);tryDraw()});
@@ -1400,14 +1593,14 @@ $('tMir').onclick=()=>{T.mir=!T.mir;$('tMir').setAttribute('aria-pressed',String
   window.addEventListener('resize',()=>{if(ws==='T')tryDraw()});
 })();
 $('tSave').onclick=busyBtn($('tSave'),'Berechne …',async()=>{
-  if(!T.photo)return;const ov=await tryOverlay();const c=document.createElement('canvas');c.width=T.photo.width;c.height=T.photo.height;tryPaint(c.getContext('2d'),c.width,c.height,ov);
+  if(!T.photo)return;const ov=await tryOverlay();const c=tryCompose(T.photo,T.photo.width,T.photo.height,ov,T.maps);
   const b=await blobOf(c,'image/png');if(!(await save('anprobe-'+T.name+'.png',b,'image/png'))){$('mImg').src=URL.createObjectURL(b);$('modal').classList.add('on')}
 });
 
 
 /* ===================== Projekt speichern / öffnen / Wiederherstellung ===================== */
 function enterEditor(cv,name,Pp,eds,wcm){
-  src=cv;srcName=name||'stencil';Object.assign(P,DEF,Pp);pk='';edits=JSON.parse(JSON.stringify(eds||[]));eHist=[];eFut=[];srcHist=[];$('srcUndo').disabled=true;editing=null;$('editBan').hidden=true;
+  selIdx=-1;src=cv;srcName=name||'stencil';Object.assign(P,DEF,Pp);pk='';edits=JSON.parse(JSON.stringify(eds||[]));eHist=[];eFut=[];srcHist=[];$('srcUndo').disabled=true;editing=null;$('editBan').hidden=true;
   $('drop').hidden=true;$('holder').hidden=false;$('view').classList.add('has');$('bPng').disabled=$('bPdf').disabled=$('bToColl').disabled=$('bAuto').disabled=false;$('bAi').disabled=!sampleApi;$('autoNote').hidden=true;
   zoom=1;$('zVal').textContent='100 %';setTool('H');syncUi();if(wcm)$('wcm').value=wcm;updSize(false);updEd();last=null;schedule();appState();
 }
@@ -1500,7 +1693,10 @@ $('cvC').addEventListener('contextmenu',e=>{
 });
 $('view').addEventListener('contextmenu',e=>{
   e.preventDefault();if(!src)return;
+  const rc=$('cvS').getBoundingClientRect(),ti=txHit((e.clientX-rc.left)/rc.width,(e.clientY-rc.top)/rc.height);if(ti>=0){selIdx=ti;txBoxUpd()}
+  const tm=ti<0?[]:[{label:'Text bearbeiten …',hint:'Doppelklick',fn:()=>editText(ti)},{label:'Text duplizieren',fn:()=>{pushH();const c=JSON.parse(JSON.stringify(edits[ti]));c.x+=.04;c.y+=.04;edits.push(c);selIdx=edits.length-1;repaintS()}},{label:'Text löschen',hint:'Entf',fn:()=>{pushH();edits.splice(ti,1);selIdx=-1;repaintS()}},{sep:1}];
   showCtx(e.clientX,e.clientY,[
+    ...tm,
     {label:'Zur Collage hinzufügen',hint:'Strg+Umschalt+A',fn:addCurrent},{sep:1},
     {label:'Radierer',hint:'E',fn:()=>setTool('E')},{label:'Stift',hint:'B',fn:()=>setTool('P')},{label:'Gerade Linie',hint:'L',fn:()=>setTool('L')},{label:'Hand',hint:'H',fn:()=>setTool('H')},
     {label:'Korrekturen löschen',disabled:!edits.length,fn:clearEdits},{sep:1},

@@ -55,3 +55,10 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 - **Online-Katalog:** durchsuchbare Liste freier Google-Fonts über die öffentliche Fontsource-Datenbank, mit Live-Vorschau; „Installieren“ lädt die Schrift dauerhaft in den Programmordner (nur api.fontsource.org / cdn.jsdelivr.net, nur bei Klick).
 - **Eigene Schriften importieren:** TTF, OTF, WOFF, WOFF2 per Button oder Drag & Drop; sie bleiben gespeichert, Lizenz prüfst du selbst.
 - Projekte (`.stencil`) speichern nur den Schriftnamen; fehlt die Schrift auf einem anderen Rechner, kommt ein Hinweis und eine Ersatzschrift.
+
+## Neu in 1.0.5
+
+- **Texte nachträglich bearbeiten:** Text anklicken (Hand- oder Text-Werkzeug) zum Auswählen, Ziehen zum Verschieben, Doppelklick/Enter zum Ändern von Text, Schrift, Größe und Drehung, Pfeiltasten zum Feinjustieren, `+`/`−` für die Größe, Entf zum Löschen, Rechtsklick für Duplizieren.
+- **Auf Haut probieren mit Körperstellen:** 8 Vorlagen (Unterarm, Oberarm, Oberer Rücken, Brust, Rippen, Oberschenkel, Wade, Handrücken, Nacken) in 3 hellen bis mittleren Hauttönen. Es sind gezeichnete Vorlagen, keine Fotos.
+- **Natürliche Rundung:** Das Motiv wird auf die Körperform „aufgerollt“; zum Rand hin wird es gestaucht, je nachdem, wohin man es schiebt. Regler „Körperkrümmung“; „Originalgröße“ setzt das Motiv auf seine echte Größe in cm.
+- **Eigene Fotos:** gewölbte Anprobe über Radius und Achse einstellbar; „Foto merken“ speichert das Foto unter „Meine Fotos“.

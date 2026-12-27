@@ -1,6 +1,6 @@
 {
   "name": "stencil-studio",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Stencil Studio – Tattoo-Stencils aus Vorlagen erstellen",
   "author": "Stencil Studio",
   "main": "main.js",
