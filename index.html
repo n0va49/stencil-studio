@@ -1046,7 +1046,7 @@ function collToolDown(e,[px,py],hit){
   cst={it,t:ctool==='E'?'e':'d',s:+$('cBrS').value,p:[[u,v]],line:ctool==='L'};if(cst.line)cst.p.push([u,v]);$('cvC').setPointerCapture(e.pointerId);drawC();
 }
 function collToolUp(){
-  if(ctd){const d=ctd;ctd=null;if(d.moved)TXO.C.end();return}
+  if(ctd){const d=ctd;ctd=null;if(d.moved)TXO.C.end();else{TXO.C.sync(true);TXO.C.focusText()}return}
   const s=cst;cst=null;if(!s)return;const it=s.it;
   act(()=>{it.edits=(it.edits||[]).concat([{t:s.t,s:s.s,p:s.p}]);it.er=(it.er||0)+1;it.key=''});inkSoon();
 }
@@ -1579,7 +1579,7 @@ new ResizeObserver(()=>txBoxUpd()).observe($('holder'));
     const p=norm(e),en=edits[d.i];if(!en)return;if(!d.moved){if(Math.hypot(p[0]-d.u,p[1]-d.v)<0.004)return;d.moved=true;pushH()}
     en.x=clamp(d.ox+p[0]-d.u,-0.2,1.2);en.y=clamp(d.oy+p[1]-d.v,-0.2,1.2);if(!d.raf)d.raf=requestAnimationFrame(()=>{d.raf=0;repaintS()});
   },true);
-  const end=()=>{if(!d)return;if(d.raf)cancelAnimationFrame(d.raf);const mv=d.moved;d=null;if(mv)repaintS()};
+  const end=()=>{if(!d)return;if(d.raf)cancelAnimationFrame(d.raf);const mv=d.moved;d=null;if(mv)repaintS();else if(tool==='T'&&TXO.S){TXO.S.sync(true);TXO.S.focusText()}};
   v.addEventListener('pointerup',end,true);v.addEventListener('pointercancel',end,true);
   v.addEventListener('dblclick',e=>{if(!act(e))return;const p=norm(e),i=txHit(p[0],p[1]);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();editText(i)},true);
   /* Griffe: Ecken = Größe (Proportionen bleiben, Mitte fix), oberer Punkt = Drehen */

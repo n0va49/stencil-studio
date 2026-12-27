@@ -80,3 +80,7 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 - **Optionsleiste für Text** (schwebend über der Arbeitsfläche): Text, Schriftart, Größe, Fett, Kursiv, Drehung, Löschen – alles wirkt live auf das gewählte Textobjekt. In der Collage lassen sich Texte per Klick wieder auswählen und verschieben.
 - **Text als eigenes Motiv:** In der Collage „T Text-Motiv“ (oder Text-Werkzeug und auf freie Fläche klicken) legt Text als selbständiges Motiv an – frei verschiebbar, drehbar, skalierbar, zum Beispiel für ein Schrift-Tattoo.
 - Fix: In der Collage wurden Texte und Linien auf Motiven im Original-Modus verschoben gezeichnet.
+
+## Neu in 1.0.9
+
+- Text-Werkzeug: Ein Klick auf einen vorhandenen Text wählt ihn aus und aktiviert sofort das Textfeld der Optionsleiste, sodass man direkt tippen und ändern kann (Editor, Collage und Text-Motive). Ziehen verschiebt, Doppelklick im Editor ebenfalls Bearbeiten.
