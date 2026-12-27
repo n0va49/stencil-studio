@@ -78,3 +78,5 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 
 - **Text direkt setzen:** Mit dem Text-Werkzeug aufs Motiv klicken – der Text erscheint sofort und kann gleich getippt werden (kein Dialog mehr), im Stencil-Editor und in der Collage.
 - **Optionsleiste für Text** (schwebend über der Arbeitsfläche): Text, Schriftart, Größe, Fett, Kursiv, Drehung, Löschen – alles wirkt live auf das gewählte Textobjekt. In der Collage lassen sich Texte per Klick wieder auswählen und verschieben.
+- **Text als eigenes Motiv:** In der Collage „T Text-Motiv“ (oder Text-Werkzeug und auf freie Fläche klicken) legt Text als selbständiges Motiv an – frei verschiebbar, drehbar, skalierbar, zum Beispiel für ein Schrift-Tattoo.
+- Fix: In der Collage wurden Texte und Linien auf Motiven im Original-Modus verschoben gezeichnet.
