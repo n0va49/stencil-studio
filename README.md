@@ -66,3 +66,10 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 ## Neu in 1.0.6
 
 - **Original beibehalten (Collage):** fertige Stencils können unverändert in die Collage übernommen werden: Rechtsklick auf ein Motiv → „Original beibehalten“, oder in der Seitenleiste; „Neue Bilder unverändert übernehmen“ gilt für alle neu hinzugefügten Bilder. Optional „Weißen Hintergrund ausblenden“. Drehen, Spiegeln, Größe, Position und Projekt-Speichern funktionieren weiter; „Druck kräftiger“ wirkt auf Originale nicht.
+
+## Neu in 1.0.7
+
+- **Regler:** Die rechenintensiven Regler im Stencil-Editor (Detailgrad, Linienstärke usw.) rechnen erst nach dem Loslassen; der Wert wird beim Ziehen live angezeigt.
+- **Schrift:** Platzierte Texte lassen sich mit der Maus an den Eckgriffen proportional skalieren und am Punkt oben drehen (Shift oder nahe 15°-Schritte rasten ein). In der Collage ändern sich Breite und Drehung beim Ziehen der Regler sofort.
+- **Werkzeuge:** Das „Hand“-Werkzeug entfällt. Ein aktives Werkzeug wird durch erneutes Anklicken oder Esc beendet. Die Leiste (Radierer, Stift, Linie, Text) gibt es jetzt auch in der Collage; sie wirkt auf das Motiv unter dem Zeiger.
+- **Auto-Update:** läuft ohne Eingabeaufforderung, mit Hinweiskarte direkt im Programm (beim Start geprüft, mit Fortschrittsanzeige und „Was ist neu?“). Der Installer wartet selbst, bis das Programm beendet ist, und startet es danach neu. Die Umstellung greift ab dieser Version; das Update auf 1.0.7 selbst läuft noch über den alten Weg.

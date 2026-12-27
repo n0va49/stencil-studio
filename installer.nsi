@@ -26,6 +26,22 @@ VIAddVersionKey /LANG=${LANG_GERMAN} "ProductName" "${APP}"
 VIAddVersionKey /LANG=${LANG_GERMAN} "FileDescription" "${APP} Installer"
 VIAddVersionKey /LANG=${LANG_GERMAN} "FileVersion" "${VER}"
 Section "Install"
+  ; leises Update: warten, bis das laufende Programm beendet ist (Datei nicht mehr gesperrt)
+  IfSilent 0 donewait
+  IfFileExists "$INSTDIR\Stencil Studio.exe" 0 donewait
+  StrCpy $R9 0
+  waitloop:
+    ClearErrors
+    FileOpen $R8 "$INSTDIR\Stencil Studio.exe" a
+    IfErrors busy
+    FileClose $R8
+    Goto donewait
+  busy:
+    IntOp $R9 $R9 + 1
+    IntCmp $R9 60 donewait
+    Sleep 500
+    Goto waitloop
+  donewait:
   SetOutPath "$INSTDIR"
   File /r "dist/win-unpacked/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"

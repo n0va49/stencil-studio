@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain, nativeTheme, clipboard, net } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain, nativeTheme, clipboard, net, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -171,40 +171,48 @@ ipcMain.handle('proj:autosave-get', () => { try { return fs.readFileSync(autoFil
 ipcMain.on('state:image', (_e, b) => { hasImage = !!b; buildMenu(); });
 ipcMain.on('update:check', () => checkForUpdates(true));
 
-/* ---------- Update ---------- */
+/* ---------- Update (ohne Konsolenfenster, Anzeige im Programm) ---------- */
+let pending = null, updBusy = false;
+const sendU = (type, data) => { if (win && !win.isDestroyed()) win.webContents.send('update:evt', Object.assign({ type }, data || {})); };
+ipcMain.handle('update:state', () => pending ? { tag: pending.tag, notes: pending.notes, size: pending.asset ? pending.asset.size : 0, version: app.getVersion() } : null);
+ipcMain.on('update:install', () => installUpdate());
 async function checkForUpdates(manual) {
-  if (checking) return;
+  if (checking || updBusy) return;
   checking = true;
   try {
     const rel = await U.fetchLatest(REPO);
     const cfg = loadCfg(); cfg.lastCheck = Date.now(); saveCfg(cfg);
-    if (!rel || !U.isNewer(rel.tag, app.getVersion())) {
-      if (manual) await dialog.showMessageBox(win, { type: 'info', title: 'Stencil Studio', message: 'Du hast die neueste Version.', detail: 'Installiert: ' + app.getVersion(), buttons: ['OK'] });
-      return;
+    if (!rel || !U.isNewer(rel.tag, app.getVersion())) { pending = null; if (manual) sendU('none', { version: app.getVersion() }); return; }
+    if (!rel.asset) { if (manual) sendU('error', { message: 'Version ' + rel.tag + ' ist da, aber ohne Installationsdatei.' }); return; }
+    const first = !pending || pending.tag !== rel.tag;
+    pending = rel;
+    sendU('available', { tag: rel.tag, notes: rel.notes, size: rel.asset.size, version: app.getVersion(), manual: !!manual });
+    if (first && Notification.isSupported() && !(win && win.isFocused())) {
+      try { const n = new Notification({ title: 'Stencil Studio', body: 'Version ' + rel.tag + ' ist verfügbar.' }); n.on('click', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } }); n.show(); } catch (e) {}
     }
-    if (!rel.asset) {
-      if (manual) await dialog.showMessageBox(win, { type: 'warning', title: 'Stencil Studio', message: 'Version ' + rel.tag + ' ist da, aber ohne Installationsdatei.', buttons: ['OK'] });
-      return;
-    }
-    const mb = rel.asset.size ? ' (' + (rel.asset.size / 1048576).toFixed(0) + ' MB)' : '';
-    const ask = await dialog.showMessageBox(win, {
-      type: 'question', title: 'Update verfügbar', buttons: ['Jetzt aktualisieren', 'Später'], defaultId: 0, cancelId: 1,
-      message: 'Neue Version ' + rel.tag + ' verfügbar' + mb + '.',
-      detail: (rel.notes ? rel.notes + '\n\n' : '') + 'Installiert: ' + app.getVersion() + '. Das Programm wird dazu kurz geschlossen und startet danach automatisch neu.'
-    });
-    if (ask.response !== 0) return;
-    const file = path.join(os.tmpdir(), 'Stencil-Studio-Update-' + Date.now() + '.exe');
-    if (win) win.setProgressBar(0.01);
-    try {
-      await U.download(REPO, rel.asset, file, { onProgress: p => { if (win) win.setProgressBar(p); } });
-    } finally { if (win) win.setProgressBar(-1); }
-    /* Installer leise starten, sobald dieses Programm beendet ist */
-    spawn('cmd.exe', ['/d', '/s', '/c', '"ping -n 5 127.0.0.1 >nul & start "" "' + file + '" /S"'],
-      { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
-    app.quit();
   } catch (e) {
-    if (manual) dialog.showMessageBox(win, { type: 'error', title: 'Stencil Studio', message: 'Update-Suche nicht möglich.', detail: String(e && e.message || e) + '\n\nIst das Gerät online?', buttons: ['OK'] });
+    if (manual) sendU('error', { message: 'Update-Suche nicht möglich: ' + String(e && e.message || e) + ' (Ist das Gerät online?)' });
   } finally { checking = false; }
+}
+async function installUpdate() {
+  if (!pending || !pending.asset || updBusy) return;
+  updBusy = true;
+  const file = path.join(os.tmpdir(), 'Stencil-Studio-Update-' + Date.now() + '.exe');
+  try {
+    sendU('progress', { p: 0 });
+    let lastP = 0;
+    await U.download(REPO, pending.asset, file, { onProgress: p => { if (win) win.setProgressBar(p); if (p - lastP >= 0.01 || p === 1) { lastP = p; sendU('progress', { p }); } } });
+    if (win) win.setProgressBar(-1);
+    sendU('installing', { tag: pending.tag });
+    /* Installer direkt und unsichtbar starten (kein cmd-Fenster); er wartet selbst, bis dieses Programm beendet ist, und startet es danach neu */
+    spawn(file, ['/S'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    setTimeout(() => app.quit(), 800);
+  } catch (e) {
+    if (win) win.setProgressBar(-1);
+    try { fs.unlinkSync(file); } catch (x) {}
+    updBusy = false;
+    sendU('error', { message: 'Update fehlgeschlagen: ' + String(e && e.message || e), retry: true });
+  }
 }
 
 /* ---------- Menü ---------- */
@@ -300,7 +308,7 @@ function createWindow() {
   const keep = () => { if (!win || win.isDestroyed()) return; const max = win.isMaximized(); patchCfg({ bounds: Object.assign({}, max ? (loadCfg().bounds || {}) : win.getBounds(), { max }) }); };
   win.on('close', keep);
   win.on('closed', () => { win = null; });
-  if (c.autoUpdate !== false && Date.now() - (c.lastCheck || 0) > 20 * 3600 * 1000) setTimeout(() => checkForUpdates(false), 5000);
+  if (c.autoUpdate !== false) setTimeout(() => checkForUpdates(false), 3500);
 }
 nativeTheme.on('updated', () => { if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#18171c' : '#f3f2ef'); });
 app.whenReady().then(createWindow);

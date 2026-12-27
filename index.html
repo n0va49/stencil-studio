@@ -113,10 +113,16 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 .ctx .hs{position:relative}.ctx .sm2{display:none;position:absolute;left:100%;top:-5px;min-width:190px;background:var(--card);border:1px solid var(--bd2);border-radius:8px;box-shadow:0 8px 28px #0004;padding:4px}
 .ctx .hs:hover>.sm2{display:block}.ctx.left .sm2{left:auto;right:100%}
 .ctx .k{color:var(--mu);font-size:12px}
+#txBox .h{position:absolute;width:11px;height:11px;background:#fff;border:1.5px solid var(--ac);border-radius:2px;pointer-events:auto;touch-action:none;box-sizing:border-box}
+#txBox .h[data-h=nw]{left:-6px;top:-6px;cursor:nwse-resize}#txBox .h[data-h=ne]{right:-6px;top:-6px;cursor:nesw-resize}#txBox .h[data-h=se]{right:-6px;bottom:-6px;cursor:nwse-resize}#txBox .h[data-h=sw]{left:-6px;bottom:-6px;cursor:nesw-resize}
+#txBox .h[data-h=rot]{left:50%;top:-28px;margin-left:-6px;border-radius:50%;cursor:crosshair}#txBox .h[data-h=rot]::after{content:'';position:absolute;left:50%;top:100%;width:1.5px;height:16px;margin-left:-.75px;background:var(--ac)}
 #txBox{position:absolute;border:1.5px dashed var(--ac);box-shadow:0 0 0 1px #fffa;pointer-events:none;z-index:3;transform-origin:center}
 #cropBox{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 9999px #0007,0 0 0 1px #000;pointer-events:none;z-index:3}
 .view.pan{cursor:grab}.view.panning{cursor:grabbing}
 .zoombar{gap:2px}.zoombar button{min-width:32px}#zVal,#cVal{min-width:64px}
+.updc{position:fixed;right:16px;bottom:16px;z-index:80;width:min(380px,calc(100vw - 32px));background:var(--bg2,var(--bg));color:var(--tx);border:1px solid var(--bd2);border-left:4px solid var(--ac);border-radius:12px;box-shadow:0 8px 30px #0004;padding:14px 16px;display:grid;gap:8px}
+.updc .ut{font-weight:700}.updc .us{font-size:12.5px;color:var(--mu)}.updc pre{white-space:pre-wrap;font:12px/1.45 inherit;max-height:160px;overflow:auto;margin:0;padding:8px;background:var(--bg);border-radius:8px}
+.updc .upb{height:8px;border-radius:99px;background:var(--bd);overflow:hidden}.updc .upb i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}.updc .ua{display:flex;gap:8px;flex-wrap:wrap}
 .ban{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--ac2);border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px}
 .layer{display:flex;gap:6px;align-items:center;justify-content:space-between;width:100%;text-align:left;border-radius:6px;min-height:30px;padding:3px 8px}
 .layer[aria-pressed=true]{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
@@ -150,7 +156,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
         <button id="tO" aria-pressed="false">Original</button>
         <button id="tV" aria-pressed="false">Überlagerung</button>
       </div>
-      <div class="tabs" id="tools" role="group" aria-label="Werkzeuge"><button id="tH" aria-pressed="true" title="Hand: Ausschnitt verschieben (H)">✋ Hand</button><button id="tE" aria-pressed="false" title="Radierer (E)">⌫ Radierer</button><button id="tP" aria-pressed="false" title="Stift: Freihandlinie (B)">✎ Stift</button><button id="tL" aria-pressed="false" title="Gerade Linie (L)">╱ Linie</button><button id="tT" aria-pressed="false" title="Text einfügen (T)">T Text</button><button id="tC" aria-pressed="false" title="Zuschneiden (C)">⛶ Zuschneiden</button><button id="tW" aria-pressed="false" title="Hintergrund entfernen (W)">✦ Freistellen</button></div>
+      <div class="tabs" id="tools" role="group" aria-label="Werkzeuge"><button id="tE" aria-pressed="false" title="Radierer (E)">⌫ Radierer</button><button id="tP" aria-pressed="false" title="Stift: Freihandlinie (B)">✎ Stift</button><button id="tL" aria-pressed="false" title="Gerade Linie (L)">╱ Linie</button><button id="tT" aria-pressed="false" title="Text einfügen (T)">T Text</button><button id="tC" aria-pressed="false" title="Zuschneiden (C)">⛶ Zuschneiden</button><button id="tW" aria-pressed="false" title="Hintergrund entfernen (W)">✦ Freistellen</button></div>
       <label class="chk" id="brW" hidden>Größe <input type="range" id="brS" min="1" max="80" value="10" style="width:100px" aria-label="Werkzeuggröße"><output id="o_brS">10</output></label>
       <label class="chk" id="tolW" hidden>Toleranz <input type="range" id="tolS" min="2" max="100" value="30" style="width:100px"><output id="o_tolS">30</output></label><button class="sm" id="bAutoBg" hidden title="Erkennt die Hintergrundfarbe an den Rändern und entfernt sie">Hintergrund automatisch</button><button class="sm" id="srcUndo" disabled title="Zuschnitt / Freistellen rückgängig">↶ Bild</button>
       <button class="sm" id="eUndo" title="Korrektur rückgängig (Strg+Z)" disabled aria-label="Korrektur rückgängig">↶</button><button class="sm danger" id="eClear" title="Alle Korrekturen löschen" disabled>Korrekturen löschen</button>
@@ -174,7 +180,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
         </div>
         <div class="hint">Das Bild bleibt auf deinem Gerät und wird nur lokal berechnet – außer du nutzt ausdrücklich den KI-Vorschlag.</div>
       </div>
-      <div class="holder" id="holder" hidden><canvas id="cvO"></canvas><canvas id="cvS"></canvas><div id="cropBox" hidden></div><div id="txBox" hidden></div></div>
+      <div class="holder" id="holder" hidden><canvas id="cvO"></canvas><canvas id="cvS"></canvas><div id="cropBox" hidden></div><div id="txBox" hidden><i class="h" data-h="nw"></i><i class="h" data-h="ne"></i><i class="h" data-h="se"></i><i class="h" data-h="sw"></i><i class="h" data-h="rot"></i></div></div>
     </div>
     <div id="brush"></div>
     <div class="info" id="info" aria-live="polite"></div>
@@ -266,6 +272,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
         <div class="bar zoombar"><button class="sm" id="cOut" aria-label="Verkleinern">−</button><button class="sm" id="cVal" title="Einpassen">100 %</button><button class="sm" id="cIn" aria-label="Vergrößern">+</button></div>
       </div>
     </div>
+    <div class="bar" style="margin:6px 0 2px"><div class="tabs" id="ctools" role="group" aria-label="Werkzeuge"><button id="cE" aria-pressed="false" title="Radierer (E)">⌫ Radierer</button><button id="cP" aria-pressed="false" title="Stift: Freihandlinie (B)">✎ Stift</button><button id="cL" aria-pressed="false" title="Gerade Linie (L)">╱ Linie</button><button id="cT" aria-pressed="false" title="Text einfügen (T)">T Text</button></div><label class="chk" id="cbrW" hidden>Größe <input type="range" id="cBrS" min="1" max="80" value="10" style="width:100px" aria-label="Werkzeuggröße"><output id="o_cBrS">10</output></label><span class="hint" id="cToolHint"></span></div>
     <div class="view has" id="cview"><div class="holder" id="cwrap"><canvas id="cvC"></canvas><div class="chint" id="chint">Noch leer. Füge Bilder hinzu (rechts) oder ziehe Dateien hierher.<br>Motive lassen sich verschieben, skalieren und drehen.</div></div></div>
     <div class="info" id="cStat"></div>
   </section>
@@ -375,7 +382,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
     <kbd>Strg+S</kbd><span>Als PNG speichern</span><kbd>Strg+Umschalt+S</kbd><span>Als PDF speichern</span>
     <kbd>Strg+M</kbd><span>Spiegeln</span><kbd>Strg+Umschalt+M</kbd><span>Kopfüber</span><kbd>Strg+Umschalt+R</kbd><span>90° drehen</span><kbd>Strg+R</kbd><span>Stil zurücksetzen</span>
     <kbd>Strg+1 / 2 / 3</kbd><span>Stencil / Original / Überlagerung</span><kbd>Strg + + / −</kbd><span>Vorschau zoomen</span>
-    <kbd>F2 / F3</kbd><span>Stencil-Editor / Collage</span><kbd>Strg+Mausrad</kbd><span>Zoomen</span><kbd>E / B / L / H</kbd><span>Radierer / Stift / Linie / Hand</span><kbd>T / C / W</kbd><span>Text / Zuschneiden / Freistellen</span><kbd>Text anklicken</kbd><span>ziehen = verschieben, Doppelklick/Enter = bearbeiten, Entf, Pfeile, + / −</span><kbd>[ und ]</kbd><span>Werkzeuggröße</span><kbd>Rechtsklick</kbd><span>Kontextmenü (Motiv, Editor)</span><kbd>Strg+Umschalt+A</kbd><span>Zur Collage hinzufügen</span><kbd>Strg+Z / Y</kbd><span>Rückgängig / Wiederholen (Collage)</span><kbd>Entf, Pfeile</kbd><span>Motiv löschen / schieben</span><kbd>Strg+Alt+S / O</kbd><span>Projekt speichern / öffnen</span><kbd>F4</kbd><span>Auf Haut probieren</span><kbd>Strg+,</kbd><span>Einstellungen</span><kbd>F11</kbd><span>Vollbild</span><kbd>F1</kbd><span>Diese Hilfe</span>
+    <kbd>F2 / F3</kbd><span>Stencil-Editor / Collage</span><kbd>Strg+Mausrad</kbd><span>Zoomen</span><kbd>E / B / L</kbd><span>Radierer / Stift / Linie (erneut drücken oder Esc beendet das Werkzeug)</span><kbd>T / C / W</kbd><span>Text / Zuschneiden / Freistellen</span><kbd>Text anklicken</kbd><span>ziehen = verschieben, Doppelklick/Enter = bearbeiten, Entf, Pfeile, + / −</span><kbd>[ und ]</kbd><span>Werkzeuggröße</span><kbd>Rechtsklick</kbd><span>Kontextmenü (Motiv, Editor)</span><kbd>Strg+Umschalt+A</kbd><span>Zur Collage hinzufügen</span><kbd>Strg+Z / Y</kbd><span>Rückgängig / Wiederholen (Collage)</span><kbd>Entf, Pfeile</kbd><span>Motiv löschen / schieben</span><kbd>Strg+Alt+S / O</kbd><span>Projekt speichern / öffnen</span><kbd>F4</kbd><span>Auf Haut probieren</span><kbd>Strg+,</kbd><span>Einstellungen</span><kbd>F11</kbd><span>Vollbild</span><kbd>F1</kbd><span>Diese Hilfe</span>
   </div>
   <div style="margin-top:12px;text-align:right"><button class="pr" id="kClose">Schließen</button></div>
 </div></div>
@@ -404,6 +411,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
   <div class="foot"><span><button type="button" id="fmImp">Eigene Schrift importieren …</button> <button type="button" id="fmRm" class="sm" hidden>Entfernen</button></span><span><button type="button" id="fmNo">Schließen</button> <button type="button" class="pr" id="fmOk">Wählen</button></span></div>
   <input type="file" id="fmFile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
 </div></div>
+<div class="updc" id="updC" role="status" aria-live="polite" hidden><div class="ut" id="updT"></div><div class="us" id="updS"></div><pre id="updN" hidden></pre><div class="upb" id="updP" hidden><i></i></div><div class="ua"><button class="pr sm" id="updGo">Jetzt aktualisieren</button><button class="sm" id="updNb">Was ist neu?</button><button class="sm" id="updLater">Später</button></div></div>
 <input type="file" id="fProj" accept=".stencil,application/json" hidden>
 <div id="toast" role="status"></div>
 <script>
@@ -530,7 +538,7 @@ function buildChips(){
   const pc=$('presets');for(const k in PRESETS){const b=document.createElement('button');b.className='chip';b.textContent=PRESETS[k].name;b.dataset.k=k;b.onclick=()=>applyVals(PRESETS[k].v,k);pc.append(b)}
   const sc=$('shades');for(const [k,t] of SHADES){const b=document.createElement('button');b.className='chip';b.textContent=t;b.dataset.k=k;b.onclick=()=>{P.shade=k;pk='';syncUi();schedule()};sc.append(b)}
 }
-for(const k of RANGES)$(k).addEventListener('input',()=>{P[k]=parseFloat($(k).value);pk='';syncUi();schedule()});
+for(const k of RANGES){$(k).addEventListener('input',()=>{P[k]=parseFloat($(k).value);pk='';syncUi()});$(k).addEventListener('change',()=>{P[k]=parseFloat($(k).value);pk='';syncUi();schedule()})}
 for(const k of ['outline','auto','invert'])$(k).addEventListener('change',()=>{P[k]=$(k).checked;pk='';syncUi();schedule()});
 $('bReset').onclick=()=>applyVals(PRESETS.fine.v,'fine');
 $('bMir').onclick=()=>{P.mirror=!P.mirror;xEdits(edits,'m');eHist=[];eFut=[];syncUi();schedule();updEd()};
@@ -785,6 +793,21 @@ function fillSet(){
 function openSet(){fillSet();$('setM').classList.add('on');$('sClose').focus()}
 const closeSet=()=>$('setM').classList.remove('on');
 (()=>{const sp=$('sPreset');for(const k in PRESETS){const o=document.createElement('option');o.value=k;o.textContent=PRESETS[k].name;sp.append(o)}})();
+if(DESK&&DESK.onUpdate){
+  const C_=$('updC'),T_=$('updT'),S_=$('updS'),N_=$('updN'),P_=$('updP'),fmtMB=b=>b?' ('+Math.round(b/1048576)+' MB)':'';let cur=null;
+  const btns=on=>{$('updGo').hidden=$('updNb').hidden=$('updLater').hidden=!on};
+  const avail=ev=>{cur=ev;C_.hidden=false;T_.textContent='Neue Version '+ev.tag+' verfügbar';S_.textContent='Installiert: v'+ev.version+fmtMB(ev.size)+'. Das Programm schließt kurz und startet danach von selbst neu.';N_.textContent=(ev.notes||'').trim();N_.hidden=true;$('updNb').hidden=!N_.textContent;P_.hidden=true;btns(true);if(!N_.textContent)$('updNb').hidden=true};
+  DESK.onUpdate(ev=>{
+    if(ev.type==='available')avail(ev);
+    else if(ev.type==='progress'){C_.hidden=false;btns(false);N_.hidden=true;P_.hidden=false;P_.firstElementChild.style.width=Math.round(ev.p*100)+'%';T_.textContent='Update wird geladen …';S_.textContent=Math.round(ev.p*100)+' %'}
+    else if(ev.type==='installing'){C_.hidden=false;btns(false);P_.hidden=false;P_.firstElementChild.style.width='100%';T_.textContent='Update wird installiert …';S_.textContent='Stencil Studio schließt sich gleich und startet automatisch neu. Nicht sofort wieder öffnen.'}
+    else if(ev.type==='none')toast('Du hast die neueste Version (v'+ev.version+').');
+    else if(ev.type==='error'){toast(ev.message);if(ev.retry&&cur){avail(cur)}}
+  });
+  DESK.updateState().then(st=>{if(st)avail({tag:st.tag,notes:st.notes,size:st.size,version:st.version})}).catch(()=>{});
+  $('updGo').onclick=()=>{btns(false);T_.textContent='Update wird vorbereitet …';S_.textContent='';DESK.updateInstall()};
+  $('updNb').onclick=()=>{N_.hidden=!N_.hidden};$('updLater').onclick=()=>{C_.hidden=true};
+}
 if(DESK){$('sDesk').hidden=false;DESK.version().then(v=>{$('sVer').textContent='Version '+v});$('sUpd').onclick=()=>DESK.checkUpdates();DESK.onSettings(c=>{SET=Object.assign({},SD,c);applyTheme()})}
 for(const [id,key,conv] of [['sTheme','theme',v=>v],['sDpi','dpi',v=>parseInt(v,10)],['sPaper','paper',v=>v],['sColor','color',v=>v],['sPreset','preset',v=>v]])
   $(id).addEventListener('change',async()=>{await saveSet({[key]:conv($(id).value)});if(key!=='theme'&&key!=='preset')applyDefaults()});
@@ -833,7 +856,7 @@ const paperMm=()=>{const p=PAPER[C.paper];return C.land?[p[1],p[0]]:[p[0],p[1]]}
 const itemAsp=it=>it.P.rot%2?it.src.height/it.src.width:it.src.width/it.src.height;
 const itemH=it=>it.w/itemAsp(it);
 const cCol=()=>$('cColor').value;
-function snapshot(){return JSON.stringify({paper:C.paper,land:C.land,margin:C.margin,sel:C.sel,items:C.items.map(i=>({id:i.id,name:i.name,sid:i.sid,P:i.P,cx:i.cx,cy:i.cy,w:i.w,rot:i.rot,edits:i.edits,lock:i.lock,er:i.er}))})}
+function snapshot(){return JSON.stringify({paper:C.paper,land:C.land,margin:C.margin,sel:C.sel,items:C.items.map(i=>({id:i.id,name:i.name,sid:i.sid,P:i.P,cx:i.cx,cy:i.cy,w:i.w,rot:i.rot,edits:i.edits,lock:i.lock,er:i.er,orig:!!i.orig,keyw:!!i.keyw}))})}
 function pushHist(b){C.hist.push(b);if(C.hist.length>80)C.hist.shift();C.fut=[]}
 function act(fn){const b=snapshot();fn();if(snapshot()!==b)pushHist(b);syncC();drawC();appState()}
 function restore(js){const o=JSON.parse(js);Object.assign(C,{paper:o.paper,land:o.land,margin:o.margin,sel:o.sel});C.items=o.items.map(i=>Object.assign({},i,{src:srcs.get(i.sid),ink:null,key:''}));syncC();drawC();inkSoon();appState()}
@@ -913,6 +936,8 @@ function drawC(){
   x.save();x.strokeStyle='#8886';x.lineWidth=0.25;x.setLineDash([1.5,1.5]);x.strokeRect(C.margin,C.margin,pw-2*C.margin,ph-2*C.margin);x.restore();
   for(const it of C.items)drawItem(x,it,it.ink);
   drawExtras(x,pw,ph,C.items);
+  if(typeof cst!=='undefined'&&cst){const it=cst.it,h=itemH(it),X=u=>(u-.5)*it.w,Y=v=>(v-.5)*h;x.save();x.translate(it.cx,it.cy);x.rotate(it.rot*Math.PI/180);x.beginPath();x.rect(-it.w/2,-h/2,it.w,h);x.clip();
+    x.lineCap=x.lineJoin='round';x.lineWidth=Math.max(.2,cst.s/1000*Math.max(it.w,h));x.strokeStyle=cst.t==='e'?'rgba(255,255,255,.9)':cCol();x.beginPath();cst.p.forEach((q,i)=>i?x.lineTo(X(q[0]),Y(q[1])):x.moveTo(X(q[0]),Y(q[1])));if(cst.p.length===1)x.lineTo(X(cst.p[0][0])+.01,Y(cst.p[0][1]));x.stroke();x.restore()}
   const s=selItem();
   if(s){const h=itemH(s),u=1/C.ppm;x.save();x.translate(s.cx,s.cy);x.rotate(s.rot*Math.PI/180);
     x.strokeStyle='#6a3fc2';x.fillStyle='#fff';x.lineWidth=1.6*u;x.strokeRect(-s.w/2,-h/2,s.w,h);
@@ -956,7 +981,8 @@ function arrange(){
 const bindN=(id,fn)=>$(id).addEventListener('input',fn);
 function applySel(fn){const s=selItem();if(!s)return;act(()=>fn(s));inkSoon()}
 function setOrig(on){applySel(t=>{t.orig=!!on;if(!on)t.keyw=false})}
-$('cW').addEventListener('change',()=>applySel(s=>{s.w=clamp(parseFloat($('cW').value)||s.w/10,0.5,80)*10}));
+$('cW').addEventListener('input',()=>{const s=selItem();const v=parseFloat(String($('cW').value).replace(',','.'));if(!s||!(v>0))return;if(!$('cW').dataset.b)$('cW').dataset.b=snapshot();s.w=clamp(v,0.5,80)*10;$('cH').value=(itemH(s)/10).toFixed(1).replace('.',',');drawC()});
+$('cW').addEventListener('change',()=>{const b=$('cW').dataset.b;delete $('cW').dataset.b;const s=selItem();if(s){const v=parseFloat(String($('cW').value).replace(',','.'));if(v>0)s.w=clamp(v,0.5,80)*10}if(b&&b!==snapshot())pushHist(b);syncC();inkSoon()});
 $('cRot').addEventListener('input',()=>{const s=selItem();if(!s)return;if(!$('cRot').dataset.b){$('cRot').dataset.b=snapshot()}s.rot=parseFloat($('cRot').value);$('o_cRot').textContent=Math.round(s.rot)+'°';drawC()});
 $('cRot').addEventListener('change',()=>{const b=$('cRot').dataset.b;delete $('cRot').dataset.b;if(b&&b!==snapshot()){pushHist(b)}syncC()});
 $('cMir').onclick=()=>applySel(s=>{s.P.mirror=!s.P.mirror;xEdits(s.edits,'m')});$('cFlip').onclick=()=>applySel(s=>{s.P.flip=!s.P.flip;xEdits(s.edits,'f')});
@@ -988,6 +1014,41 @@ $('eOk').onclick=()=>{
   if(snapshot()!==b)pushHist(b);editing=null;$('editBan').hidden=true;setWs('C');inkSoon();toast('Änderung übernommen.');
 };
 $('eNo').onclick=()=>{editing=null;$('editBan').hidden=true;setWs('C')};
+/* Werkzeugleiste der Collage: Radierer, Stift, Linie, Text wirken auf das Motiv unter dem Zeiger */
+let ctool='H',cst=null;
+const CT=[['cE','E'],['cP','P'],['cL','L'],['cT','T']];
+function setCTool(t){
+  ctool=t;for(const [id,k] of CT)$(id).setAttribute('aria-pressed',String(k===t));
+  $('cbrW').hidden=!'EPL'.includes(t)||t==='H';$('cToolHint').textContent=t==='H'?'':t==='T'?'Auf ein Motiv klicken, um Text einzufügen.':'Auf einem Motiv zeichnen. Erneut anklicken oder Esc beendet das Werkzeug.';
+  $('cvC').style.cursor=t==='H'?'':'EPL'.includes(t)?'none':'crosshair';if(!'EPL'.includes(t))$('brush').style.display='none';
+}
+for(const [id,k] of CT)$(id).onclick=()=>setCTool(ctool===k?'H':k);
+$('cBrS').addEventListener('input',()=>{$('o_cBrS').textContent=$('cBrS').value});
+const toLocal=(it,px,py)=>{const a=it.rot*Math.PI/180,dx=px-it.cx,dy=py-it.cy,lx=dx*Math.cos(a)+dy*Math.sin(a),ly=-dx*Math.sin(a)+dy*Math.cos(a);return [lx/it.w+.5,ly/itemH(it)+.5]};
+function toolItem(px,py,hit){const s=selItem();if(s){const [u,v]=toLocal(s,px,py);if(u>=0&&u<=1&&v>=0&&v<=1)return s}return hit(px,py)}
+function collToolMove(e,[px,py],hit){
+  const br=$('brush');
+  if(cst){const [u,v]=toLocal(cst.it,px,py);if(cst.line)cst.p=[cst.p[0],[u,v]];else cst.p.push([u,v]);drawC()}
+  if('EPL'.includes(ctool)&&ctool!=='H'){const it=cst?cst.it:toolItem(px,py,hit);
+    if(it){const d=Math.max(6,(+$('cBrS').value)/1000*Math.max(it.w,itemH(it))*C.ppm);br.style.width=br.style.height=d+'px';br.style.left=e.clientX+'px';br.style.top=e.clientY+'px';br.style.display='block'}else br.style.display='none'}
+}
+function collToolDown(e,[px,py],hit){
+  const it=toolItem(px,py,hit);if(!it){toast('Das Werkzeug wirkt auf Motive: bitte auf ein Motiv zeigen.');return}
+  if(it.lock){toast('Dieses Motiv ist gesperrt.');return}
+  C.sel=it.id;syncC();const [u,v]=toLocal(it,px,py);e.preventDefault();
+  if(ctool==='T'){txTarget={it,x:clamp(u,0,1),y:clamp(v,0,1)};txEdit=-1;txtPos=[u,v];openTxt(false);drawC();return}
+  cst={it,t:ctool==='E'?'e':'d',s:+$('cBrS').value,p:[[u,v]],line:ctool==='L'};if(cst.line)cst.p.push([u,v]);$('cvC').setPointerCapture(e.pointerId);drawC();
+}
+function collToolUp(){
+  const s=cst;cst=null;if(!s)return;const it=s.it;
+  act(()=>{it.edits=(it.edits||[]).concat([{t:s.t,s:s.s,p:s.p}]);it.er=(it.er||0)+1;it.key=''});inkSoon();
+}
+document.addEventListener('keydown',e=>{
+  if(ws!=='C'||e.ctrlKey||e.metaKey||e.altKey||/^(input|select|textarea)$/i.test(e.target.tagName)||document.querySelector('.modal.on'))return;
+  const m={e:'E',b:'P',l:'L',t:'T'}[e.key.toLowerCase()];if(m){setCTool(ctool===m?'H':m);return}
+  if(e.key==='Escape'&&ctool!=='H')setCTool('H');
+  if(e.key==='['||e.key===']'){if('EPL'.includes(ctool)&&ctool!=='H'){const r=$('cBrS');r.value=clamp(+r.value+(e.key===']'?3:-3),1,80);$('o_cBrS').textContent=r.value}}
+});
 /* Zeigerbedienung */
 (()=>{
   const cv=$('cvC');let st=null;
@@ -999,6 +1060,7 @@ $('eNo').onclick=()=>{editing=null;$('editBan').hidden=true;setWs('C')};
     return null}
   const hit=(px,py)=>{for(let i=C.items.length-1;i>=0;i--){const it=C.items[i],[lx,ly]=loc(it,px,py);if(Math.abs(lx)<=it.w/2&&Math.abs(ly)<=itemH(it)/2)return it}return null};
   cv.addEventListener('pointerdown',e=>{
+    if(ctool!=='H'&&e.button===0){collToolDown(e,mm(e),hit);return}
     if(e.button===1){const b=$('cview');st={mode:'pan',x:e.clientX,y:e.clientY,l:b.scrollLeft,t:b.scrollTop};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
     if(e.button!==0)return;const [px,py]=mm(e);let it=selItem(),mode=null;
     if(it){const hh=handleAt(it,px,py);if(hh)mode=hh}
@@ -1007,6 +1069,7 @@ $('eNo').onclick=()=>{editing=null;$('editBan').hidden=true;setWs('C')};
     st={mode,it,before:snapshot(),px,py,cx:it.cx,cy:it.cy,w:it.w,d0:Math.hypot(px-it.cx,py-it.cy)||1};cv.setPointerCapture(e.pointerId);e.preventDefault();
   });
   cv.addEventListener('pointermove',e=>{
+    if(ctool!=='H'||cst){collToolMove(e,mm(e),hit);return}
     if(!st){const it=selItem(),[px,py]=mm(e);let c='default';if(it){const hh=handleAt(it,px,py);if(hh==='rot')c='crosshair';else if(hh==='size')c='nwse-resize';else if(hit(px,py)===it)c='move'}else if(hit(px,py))c='move';cv.style.cursor=c;return}
     if(st.mode==='pan'){const b=$('cview');b.scrollLeft=st.l-(e.clientX-st.x);b.scrollTop=st.t-(e.clientY-st.y);return}
     const [px,py]=mm(e),it=st.it,[pw,ph]=paperMm();
@@ -1022,7 +1085,7 @@ $('eNo').onclick=()=>{editing=null;$('editBan').hidden=true;setWs('C')};
     drawC();
   });
   const end=()=>{if(!st)return;const s=st;st=null;if(s.mode==='pan')return;if(snapshot()!==s.before){pushHist(s.before);if(s.mode==='size')inkSoon()}syncC();drawC()};
-  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('pointerup',e=>{if(cst)collToolUp();else end()});cv.addEventListener('pointercancel',e=>{if(cst)collToolUp();else end()});cv.addEventListener('pointerleave',()=>{if(!cst)$('brush').style.display='none'});
   $('cview').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZoomC(C.zoom*Math.exp(-e.deltaY*0.0016),e.clientX,e.clientY)},{passive:false});
 })();
 function setZoomC(z,ax,ay){
@@ -1140,17 +1203,18 @@ let edits=[],eHist=[],eFut=[],tool='H';
 function updEd(){$('eUndo').disabled=!eHist.length;$('eClear').disabled=!edits.length;$('o_brS').textContent=$('brS').value}
 function setTool(t){
   if(tool==='C'&&t!=='C')cropCancel();
-  tool=t;for(const [id,k] of [['tH','H'],['tE','E'],['tP','P'],['tL','L'],['tT','T'],['tC','C'],['tW','W']])$(id).setAttribute('aria-pressed',String(k===t));
+  tool=t;for(const [id,k] of [['tE','E'],['tP','P'],['tL','L'],['tT','T'],['tC','C'],['tW','W']])$(id).setAttribute('aria-pressed',String(k===t));
   $('brW').hidden=!'EPL'.includes(t)||t==='';$('tolW').hidden=$('bAutoBg').hidden=t!=='W';
   $('view').style.cursor=t==='H'?'':'EPL'.includes(t)?'none':'crosshair';if(!'EPL'.includes(t))$('brush').style.display='none';
   if(t!=='H'&&src&&view==='O')setView('S');
   if(t==='C'&&src){$('cropBan').hidden=false;$('cropOk').disabled=true}
+  if(typeof txBoxUpd==='function')txBoxUpd();
 }
 function repaintS(){if(!last)return;const c=$('cvS').getContext('2d');c.clearRect(0,0,last.w,last.h);c.drawImage(paintInk(last,$('color').value,edits),0,0);updEd();if(typeof txBoxUpd==='function')txBoxUpd()}
 function undoEdit(){if(!eHist.length)return;eFut.push(JSON.stringify(edits));edits=JSON.parse(eHist.pop());repaintS()}
 function redoEdit(){if(!eFut.length)return;eHist.push(JSON.stringify(edits));edits=JSON.parse(eFut.pop());repaintS()}
 function clearEdits(){if(!edits.length)return;eHist.push(JSON.stringify(edits));eFut=[];edits=[];repaintS();toast('Korrekturen gelöscht (Strg+Z holt sie zurück).')}
-for(const [id,k] of [['tH','H'],['tE','E'],['tP','P'],['tL','L'],['tT','T'],['tC','C'],['tW','W']])$(id).onclick=()=>setTool(k);
+for(const [id,k] of [['tE','E'],['tP','P'],['tL','L'],['tT','T'],['tC','C'],['tW','W']])$(id).onclick=()=>setTool(tool===k?'H':k);
 $('brS').addEventListener('input',()=>{$('o_brS').textContent=$('brS').value});
 $('eUndo').onclick=undoEdit;$('eClear').onclick=clearEdits;
 (()=>{
@@ -1175,8 +1239,9 @@ $('eUndo').onclick=undoEdit;$('eClear').onclick=clearEdits;
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||/^(input|select|textarea)$/i.test(e.target.tagName)||ws!=='S'||!src)return;
   if(tool==='C'){if(e.key==='Enter'){cropApply();return}if(e.key==='Escape'){setTool('H');return}}
-  const k=e.key.toLowerCase(),m={h:'H',e:'E',b:'P',l:'L',t:'T',c:'C',w:'W'}[k];
-  if(m){setTool(m);return}
+  const k=e.key.toLowerCase(),m={e:'E',b:'P',l:'L',t:'T',c:'C',w:'W'}[k];
+  if(m){setTool(tool===m?'H':m);return}
+  if(e.key==='Escape'&&tool!=='H'&&!document.querySelector('.modal.on')){setTool('H');return}
   if(k==='['||k===']'){const r=$('brS');r.value=clamp(+r.value+(k===']'?3:-3),1,80);updEd()}
 });
 
@@ -1368,25 +1433,26 @@ function setTextFont(e){$('tFont').value=fontCss(e);$('fontPickN').textContent=e
 $('sFonts').onclick=()=>{$('setM').classList.remove('on');openFonts(null)};
 $('fontPick').onclick=()=>openFonts(e=>setTextFont(e));
 /* Text */
-let txtPos=null,txEdit=-1,selIdx=-1;
+let txtPos=null,txEdit=-1,selIdx=-1,txTarget=null;
 function tPrev(){const p=$('tPrev');ensureFont($('tFont').value,$('tBold').checked);p.textContent=$('tText').value||'Vorschau';p.style.fontFamily=$('tFont').value;p.style.fontWeight=$('tBold').checked?'700':'400';p.style.fontStyle=$('tItal').checked?'italic':'normal';p.style.fontSize=Math.min(80,Math.max(14,$('tSize').value*0.5))+'px';p.style.transform='rotate('+$('tAng').value+'deg)';$('o_tSize').textContent=$('tSize').value;$('o_tAng').textContent=$('tAng').value+'°'}
 for(const id of ['tText','tFont','tBold','tItal','tSize','tAng'])$(id).addEventListener('input',tPrev);
 function openTxt(edit){$('txtH').textContent=edit?'Text bearbeiten':'Text einfügen';$('tOk').textContent=edit?'Übernehmen':'Einfügen';tPrev();$('txtM').classList.add('on');$('tText').focus()}
-function textAt(p){txEdit=-1;txtPos=p;openTxt(false)}
+function textAt(p){txTarget=null;txEdit=-1;txtPos=p;openTxt(false)}
 function editText(i){const e=edits[i];if(!e||e.t!=='x')return;txEdit=i;txtPos=[e.x,e.y];selIdx=i;
   $('tText').value=e.tx;$('tFont').value=e.f;const fam=(/^\s*'([^']+)'/.exec(e.f)||[])[1]||'Schrift';$('fontPickN').textContent=fam;$('fontPickN').style.fontFamily=e.f;
   $('tBold').checked=!!e.b;$('tItal').checked=!!e.i;$('tSize').value=e.fs;$('tAng').value=e.ang||0;openTxt(true)}
-$('tNo').onclick=()=>$('txtM').classList.remove('on');
+$('tNo').onclick=()=>{txTarget=null;$('txtM').classList.remove('on')};
 const pushH=()=>{eHist.push(JSON.stringify(edits));if(eHist.length>100)eHist.shift();eFut=[]};
 $('tOk').onclick=()=>{
   const tx=$('tText').value.trim();if(!tx||!txtPos){$('txtM').classList.remove('on');return}
   const nf={tx,f:$('tFont').value,fs:+$('tSize').value,b:$('tBold').checked,i:$('tItal').checked,ang:+$('tAng').value};
+  if(txTarget){const t=txTarget;txTarget=null;const ne=Object.assign({t:'x',x:t.x,y:t.y,m:[1,0,0,1]},nf);act(()=>{t.it.edits=(t.it.edits||[]).concat([ne]);t.it.er=(t.it.er||0)+1;t.it.key=''});inkSoon();$('txtM').classList.remove('on');toast('Text eingefügt. Zum Ändern „Im Editor bearbeiten“ nutzen.');return}
   pushH();
   if(txEdit>=0&&edits[txEdit]&&edits[txEdit].t==='x'){Object.assign(edits[txEdit],nf);selIdx=txEdit;toast('Text geändert.')}
   else{edits.push(Object.assign({t:'x',x:txtPos[0],y:txtPos[1],m:[1,0,0,1]},nf));selIdx=edits.length-1;toast('Text eingefügt. Zum Verschieben ziehen, Doppelklick zum Bearbeiten, Entf zum Löschen.')}
   txEdit=-1;$('txtM').classList.remove('on');repaintS();
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('txtM').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){txTarget=null;$('txtM').classList.remove('on')}});
 /* Text-Objekte: auswählen, verschieben, bearbeiten */
 const txCtx=document.createElement('canvas').getContext('2d');
 function txMet(e,cw,ch){const L=Math.max(cw,ch),fs=Math.max(4,e.fs/1000*L);txCtx.font=(e.i?'italic ':'')+(e.b?'bold ':'')+fs+'px '+e.f;const ln=String(e.tx).split('\n');let w=0;for(const t of ln)w=Math.max(w,txCtx.measureText(t).width);return {w:Math.max(w,fs*.5),h:ln.length*fs*1.15,fs}}
@@ -1399,7 +1465,7 @@ function txHit(u,v){
 }
 function txBoxUpd(){
   const b=$('txBox'),e=edits[selIdx],cs=$('cvS');
-  if(!e||e.t!=='x'||ws!=='S'||!src||!cs.width||view==='O'){b.hidden=true;return}
+  if(!e||e.t!=='x'||ws!=='S'||!src||!cs.width||view==='O'||!'HT'.includes(tool)){b.hidden=true;return}
   const m=txMet(e,cs.width,cs.height),k=$('holder').clientWidth/cs.width,w=m.w*k+14,h=m.h*k+10,mm=e.m||[1,0,0,1];
   b.hidden=false;b.style.width=w+'px';b.style.height=h+'px';b.style.left='calc('+(e.x*100)+'% - '+(w/2)+'px)';b.style.top='calc('+(e.y*100)+'% - '+(h/2)+'px)';
   b.style.transform='matrix('+mm[0]+','+mm[2]+','+mm[1]+','+mm[3]+',0,0) rotate('+(e.ang||0)+'deg)';
@@ -1410,7 +1476,7 @@ new ResizeObserver(()=>txBoxUpd()).observe($('holder'));
   const norm=e=>{const r=cs.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
   const act=e=>src&&ws==='S'&&view!=='O'&&(tool==='H'||tool==='T');
   v.addEventListener('pointerdown',e=>{
-    if(!act(e)||e.button!==0)return;const p=norm(e),i=txHit(p[0],p[1]);
+    if(!act(e)||e.button!==0||(e.target.closest&&e.target.closest('#txBox')))return;const p=norm(e),i=txHit(p[0],p[1]);
     if(i<0){if(selIdx>=0&&tool==='H'){selIdx=-1;txBoxUpd()}return}
     e.preventDefault();e.stopImmediatePropagation();selIdx=i;txBoxUpd();d={i,u:p[0],v:p[1],ox:edits[i].x,oy:edits[i].y,moved:false,raf:0};v.setPointerCapture(e.pointerId);
   },true);
@@ -1422,6 +1488,17 @@ new ResizeObserver(()=>txBoxUpd()).observe($('holder'));
   const end=()=>{if(!d)return;if(d.raf)cancelAnimationFrame(d.raf);const mv=d.moved;d=null;if(mv)repaintS()};
   v.addEventListener('pointerup',end,true);v.addEventListener('pointercancel',end,true);
   v.addEventListener('dblclick',e=>{if(!act(e))return;const p=norm(e),i=txHit(p[0],p[1]);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();editText(i)},true);
+  /* Griffe: Ecken = Größe (Proportionen bleiben, Mitte fix), oberer Punkt = Drehen */
+  const box=$('txBox');let g=null;
+  const pt=e=>{const r=cs.getBoundingClientRect();return [(e.clientX-r.left)/r.width*cs.width,(e.clientY-r.top)/r.height*cs.height]};
+  box.addEventListener('pointerdown',e=>{const h=e.target.dataset&&e.target.dataset.h;if(!h)return;const en=edits[selIdx];if(!en||en.t!=='x')return;e.preventDefault();e.stopPropagation();
+    const [x,y]=pt(e),cx=en.x*cs.width,cy=en.y*cs.height;g={h,en,fs:en.fs,d0:Math.hypot(x-cx,y-cy)||1,moved:false};e.target.setPointerCapture(e.pointerId)});
+  box.addEventListener('pointermove',e=>{
+    if(!g)return;const [x,y]=pt(e),en=g.en,cx=en.x*cs.width,cy=en.y*cs.height;if(!g.moved){g.moved=true;pushH()}
+    if(g.h==='rot'){const m=en.m||[1,0,0,1],det=m[0]*m[3]-m[1]*m[2]||1,px=x-cx,py=y-cy,qx=(m[3]*px-m[1]*py)/det,qy=(-m[2]*px+m[0]*py)/det;let a=Math.atan2(qy,qx)*180/Math.PI+90;if(a>180)a-=360;if(a<-180)a+=360;const n=Math.round(a/15)*15;if(e.shiftKey||Math.abs(a-n)<4)a=n;en.ang=Math.round(a*10)/10}
+    else en.fs=clamp(g.fs*Math.hypot(x-cx,y-cy)/g.d0,4,400);
+    repaintS()});
+  const gend=()=>{g=null};box.addEventListener('pointerup',gend);box.addEventListener('pointercancel',gend);
   let lastN=0;
   document.addEventListener('keydown',e=>{
     if(selIdx<0||ws!=='S'||!src||e.ctrlKey||e.metaKey||e.altKey||/^(input|select|textarea)$/i.test(e.target.tagName)||document.querySelector('.modal.on'))return;
@@ -1713,7 +1790,7 @@ $('view').addEventListener('contextmenu',e=>{
   showCtx(e.clientX,e.clientY,[
     ...tm,
     {label:'Zur Collage hinzufügen',hint:'Strg+Umschalt+A',fn:addCurrent},{sep:1},
-    {label:'Radierer',hint:'E',fn:()=>setTool('E')},{label:'Stift',hint:'B',fn:()=>setTool('P')},{label:'Gerade Linie',hint:'L',fn:()=>setTool('L')},{label:'Hand',hint:'H',fn:()=>setTool('H')},
+    {label:'Radierer',hint:'E',fn:()=>setTool('E')},{label:'Stift',hint:'B',fn:()=>setTool('P')},{label:'Gerade Linie',hint:'L',fn:()=>setTool('L')},
     {label:'Korrekturen löschen',disabled:!edits.length,fn:clearEdits},{sep:1},
     {label:'Spiegeln',fn:()=>$('bMir').click()},{label:'Kopfüber',fn:()=>$('bFlip').click()},{label:'Um 90° drehen',fn:()=>$('bRot').click()},{sep:1},
     {label:'Ansicht: Stencil',fn:()=>setView('S')},{label:'Ansicht: Original',fn:()=>setView('O')},{label:'Ansicht: Überlagerung',fn:()=>setView('V')},{sep:1},
