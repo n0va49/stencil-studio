@@ -73,3 +73,8 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 - **Schrift:** Platzierte Texte lassen sich mit der Maus an den Eckgriffen proportional skalieren und am Punkt oben drehen (Shift oder nahe 15°-Schritte rasten ein). In der Collage ändern sich Breite und Drehung beim Ziehen der Regler sofort.
 - **Werkzeuge:** Das „Hand“-Werkzeug entfällt. Ein aktives Werkzeug wird durch erneutes Anklicken oder Esc beendet. Die Leiste (Radierer, Stift, Linie, Text) gibt es jetzt auch in der Collage; sie wirkt auf das Motiv unter dem Zeiger.
 - **Auto-Update:** läuft ohne Eingabeaufforderung, mit Hinweiskarte direkt im Programm (beim Start geprüft, mit Fortschrittsanzeige und „Was ist neu?“). Der Installer wartet selbst, bis das Programm beendet ist, und startet es danach neu. Die Umstellung greift ab dieser Version; das Update auf 1.0.7 selbst läuft noch über den alten Weg.
+
+## Neu in 1.0.8
+
+- **Text direkt setzen:** Mit dem Text-Werkzeug aufs Motiv klicken – der Text erscheint sofort und kann gleich getippt werden (kein Dialog mehr), im Stencil-Editor und in der Collage.
+- **Optionsleiste für Text** (schwebend über der Arbeitsfläche): Text, Schriftart, Größe, Fett, Kursiv, Drehung, Löschen – alles wirkt live auf das gewählte Textobjekt. In der Collage lassen sich Texte per Klick wieder auswählen und verschieben.

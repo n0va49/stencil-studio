@@ -113,6 +113,10 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 .ctx .hs{position:relative}.ctx .sm2{display:none;position:absolute;left:100%;top:-5px;min-width:190px;background:var(--card);border:1px solid var(--bd2);border-radius:8px;box-shadow:0 8px 28px #0004;padding:4px}
 .ctx .hs:hover>.sm2{display:block}.ctx.left .sm2{left:auto;right:100%}
 .ctx .k{color:var(--mu);font-size:12px}
+/* schwebende Optionsleiste für Text: verschiebt das Layout nicht */
+.txwrap{position:relative;height:0;z-index:30}
+.txopt{position:absolute;left:8px;right:8px;top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border:1px solid var(--bd2);border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
+.txopt[hidden]{display:none}
 #txBox .h{position:absolute;width:11px;height:11px;background:#fff;border:1.5px solid var(--ac);border-radius:2px;pointer-events:auto;touch-action:none;box-sizing:border-box}
 #txBox .h[data-h=nw]{left:-6px;top:-6px;cursor:nwse-resize}#txBox .h[data-h=ne]{right:-6px;top:-6px;cursor:nesw-resize}#txBox .h[data-h=se]{right:-6px;bottom:-6px;cursor:nwse-resize}#txBox .h[data-h=sw]{left:-6px;bottom:-6px;cursor:nesw-resize}
 #txBox .h[data-h=rot]{left:50%;top:-28px;margin-left:-6px;border-radius:50%;cursor:crosshair}#txBox .h[data-h=rot]::after{content:'';position:absolute;left:50%;top:100%;width:1.5px;height:16px;margin-left:-.75px;background:var(--ac)}
@@ -415,6 +419,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
 <input type="file" id="fProj" accept=".stencil,application/json" hidden>
 <div id="toast" role="status"></div>
 <script>
+var TXO={},cTx=null,ctd=null;
 /* ===================== Kern: Bildverarbeitung ===================== */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -948,7 +953,7 @@ function drawC(){
   $('cVal').textContent=Math.round(C.zoom*100)+' %';
 }
 /* Bedienfeld */
-function syncC(){
+function syncC(){if(TXO.C)TXO.C.sync();
   const [pw,ph]=paperMm();$('cPaper').value=C.paper;$('cOri').value=C.land?'l':'p';$('cMargin').value=C.margin;
   const L=$('cList');L.textContent='';
   C.items.slice().reverse().forEach(it=>{const b=document.createElement('button');b.className='layer';b.setAttribute('aria-pressed',String(it.id===C.sel));b.oncontextmenu=ev=>{ev.preventDefault();C.sel=it.id;syncC();drawC();itemMenu(ev.clientX,ev.clientY)};
@@ -1020,7 +1025,7 @@ const CT=[['cE','E'],['cP','P'],['cL','L'],['cT','T']];
 function setCTool(t){
   ctool=t;for(const [id,k] of CT)$(id).setAttribute('aria-pressed',String(k===t));
   $('cbrW').hidden=!'EPL'.includes(t)||t==='H';$('cToolHint').textContent=t==='H'?'':t==='T'?'Auf ein Motiv klicken, um Text einzufügen.':'Auf einem Motiv zeichnen. Erneut anklicken oder Esc beendet das Werkzeug.';
-  $('cvC').style.cursor=t==='H'?'':'EPL'.includes(t)?'none':'crosshair';if(!'EPL'.includes(t))$('brush').style.display='none';
+  $('cvC').style.cursor=t==='H'?'':'EPL'.includes(t)?'none':'crosshair';if(TXO.C)TXO.C.sync(true);if(!'EPL'.includes(t))$('brush').style.display='none';
 }
 for(const [id,k] of CT)$(id).onclick=()=>setCTool(ctool===k?'H':k);
 $('cBrS').addEventListener('input',()=>{$('o_cBrS').textContent=$('cBrS').value});
@@ -1028,6 +1033,7 @@ const toLocal=(it,px,py)=>{const a=it.rot*Math.PI/180,dx=px-it.cx,dy=py-it.cy,lx
 function toolItem(px,py,hit){const s=selItem();if(s){const [u,v]=toLocal(s,px,py);if(u>=0&&u<=1&&v>=0&&v<=1)return s}return hit(px,py)}
 function collToolMove(e,[px,py],hit){
   const br=$('brush');
+  if(ctd){const [u,v]=toLocal(ctd.it,px,py);if(!ctd.moved){if(Math.hypot(u-ctd.u,v-ctd.v)<0.004)return;ctd.moved=true;TXO.C.begin()}ctd.e.x=clamp(ctd.ox+u-ctd.u,-0.2,1.2);ctd.e.y=clamp(ctd.oy+v-ctd.v,-0.2,1.2);TXO.C.live();return}
   if(cst){const [u,v]=toLocal(cst.it,px,py);if(cst.line)cst.p=[cst.p[0],[u,v]];else cst.p.push([u,v]);drawC()}
   if('EPL'.includes(ctool)&&ctool!=='H'){const it=cst?cst.it:toolItem(px,py,hit);
     if(it){const d=Math.max(6,(+$('cBrS').value)/1000*Math.max(it.w,itemH(it))*C.ppm);br.style.width=br.style.height=d+'px';br.style.left=e.clientX+'px';br.style.top=e.clientY+'px';br.style.display='block'}else br.style.display='none'}
@@ -1036,10 +1042,11 @@ function collToolDown(e,[px,py],hit){
   const it=toolItem(px,py,hit);if(!it){toast('Das Werkzeug wirkt auf Motive: bitte auf ein Motiv zeigen.');return}
   if(it.lock){toast('Dieses Motiv ist gesperrt.');return}
   C.sel=it.id;syncC();const [u,v]=toLocal(it,px,py);e.preventDefault();
-  if(ctool==='T'){txTarget={it,x:clamp(u,0,1),y:clamp(v,0,1)};txEdit=-1;txtPos=[u,v];openTxt(false);drawC();return}
+  if(ctool==='T'){const ex=cTxHit(it,u,v);if(ex){cTx={it,e:ex};ctd={it,e:ex,u,v,ox:ex.x,oy:ex.y,moved:false};$('cvC').setPointerCapture(e.pointerId)}else{createTextC(it,clamp(u,0,1),clamp(v,0,1))}if(TXO.C)TXO.C.sync(true);drawC();return}
   cst={it,t:ctool==='E'?'e':'d',s:+$('cBrS').value,p:[[u,v]],line:ctool==='L'};if(cst.line)cst.p.push([u,v]);$('cvC').setPointerCapture(e.pointerId);drawC();
 }
 function collToolUp(){
+  if(ctd){const d=ctd;ctd=null;if(d.moved)TXO.C.end();return}
   const s=cst;cst=null;if(!s)return;const it=s.it;
   act(()=>{it.edits=(it.edits||[]).concat([{t:s.t,s:s.s,p:s.p}]);it.er=(it.er||0)+1;it.key=''});inkSoon();
 }
@@ -1069,7 +1076,7 @@ document.addEventListener('keydown',e=>{
     st={mode,it,before:snapshot(),px,py,cx:it.cx,cy:it.cy,w:it.w,d0:Math.hypot(px-it.cx,py-it.cy)||1};cv.setPointerCapture(e.pointerId);e.preventDefault();
   });
   cv.addEventListener('pointermove',e=>{
-    if(ctool!=='H'||cst){collToolMove(e,mm(e),hit);return}
+    if(ctool!=='H'||cst||ctd){collToolMove(e,mm(e),hit);return}
     if(!st){const it=selItem(),[px,py]=mm(e);let c='default';if(it){const hh=handleAt(it,px,py);if(hh==='rot')c='crosshair';else if(hh==='size')c='nwse-resize';else if(hit(px,py)===it)c='move'}else if(hit(px,py))c='move';cv.style.cursor=c;return}
     if(st.mode==='pan'){const b=$('cview');b.scrollLeft=st.l-(e.clientX-st.x);b.scrollTop=st.t-(e.clientY-st.y);return}
     const [px,py]=mm(e),it=st.it,[pw,ph]=paperMm();
@@ -1085,7 +1092,7 @@ document.addEventListener('keydown',e=>{
     drawC();
   });
   const end=()=>{if(!st)return;const s=st;st=null;if(s.mode==='pan')return;if(snapshot()!==s.before){pushHist(s.before);if(s.mode==='size')inkSoon()}syncC();drawC()};
-  cv.addEventListener('pointerup',e=>{if(cst)collToolUp();else end()});cv.addEventListener('pointercancel',e=>{if(cst)collToolUp();else end()});cv.addEventListener('pointerleave',()=>{if(!cst)$('brush').style.display='none'});
+  cv.addEventListener('pointerup',e=>{if(cst||ctd)collToolUp();else end()});cv.addEventListener('pointercancel',e=>{if(cst||ctd)collToolUp();else end()});cv.addEventListener('pointerleave',()=>{if(!cst)$('brush').style.display='none'});
   $('cview').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZoomC(C.zoom*Math.exp(-e.deltaY*0.0016),e.clientX,e.clientY)},{passive:false});
 })();
 function setZoomC(z,ax,ay){
@@ -1127,7 +1134,7 @@ $('cPdf').onclick=busyBtn($('cPdf'),'Berechne …',async()=>{
 function setWs(w){
   ws=w;const M={S:['stageS','panS','wsS'],C:['stageC','panC','wsC'],T:['stageT','panT','wsT']};
   for(const k in M){const on=k===w;$(M[k][0]).hidden=!on;$(M[k][1]).hidden=!on;$(M[k][2]).setAttribute('aria-pressed',String(on))}
-  appState();syncC();
+  appState();syncC();if(TXO.S)TXO.S.sync(true);if(TXO.C)TXO.C.sync(true);
   if(w==='C')requestAnimationFrame(()=>{drawC();inkSoon()});else if(w==='T')requestAnimationFrame(()=>{tryOv=null;tryDraw()});else if(src)requestAnimationFrame(layout);
 }
 $('wsS').onclick=()=>setWs('S');$('wsC').onclick=()=>setWs('C');$('wsT').onclick=()=>setWs('T');
@@ -1209,6 +1216,7 @@ function setTool(t){
   if(t!=='H'&&src&&view==='O')setView('S');
   if(t==='C'&&src){$('cropBan').hidden=false;$('cropOk').disabled=true}
   if(typeof txBoxUpd==='function')txBoxUpd();
+  if(TXO.S)TXO.S.sync(true);
 }
 function repaintS(){if(!last)return;const c=$('cvS').getContext('2d');c.clearRect(0,0,last.w,last.h);c.drawImage(paintInk(last,$('color').value,edits),0,0);updEd();if(typeof txBoxUpd==='function')txBoxUpd()}
 function undoEdit(){if(!eHist.length)return;eFut.push(JSON.stringify(edits));edits=JSON.parse(eHist.pop());repaintS()}
@@ -1227,7 +1235,7 @@ $('eUndo').onclick=undoEdit;$('eClear').onclick=clearEdits;
   v.addEventListener('pointerleave',()=>{if(!st)br.style.display='none'});
   v.addEventListener('pointerdown',e=>{
     if(!src||tool==='H'||e.button!==0||view==='O')return;e.preventDefault();
-    if(tool==='W'){wandAt(norm(e));return}if(tool==='T'){textAt(norm(e));return}if(tool==='C'){cropDown(e,norm(e));return}
+    if(tool==='W'){wandAt(norm(e));return}if(tool==='T'){const q=norm(e);createTextS(q[0],q[1]);return}if(tool==='C'){cropDown(e,norm(e));return}
     v.setPointerCapture(e.pointerId);
     st={t:tool==='E'?'e':'d',s:+$('brS').value,p:[norm(e)],line:tool==='L'};
     snap=document.createElement('canvas');snap.width=cs.width;snap.height=cs.height;snap.getContext('2d').drawImage(cs,0,0);
@@ -1433,14 +1441,74 @@ function setTextFont(e){$('tFont').value=fontCss(e);$('fontPickN').textContent=e
 $('sFonts').onclick=()=>{$('setM').classList.remove('on');openFonts(null)};
 $('fontPick').onclick=()=>openFonts(e=>setTextFont(e));
 /* Text */
+
+/* Optionsleiste für Text (wie in Bildbearbeitungsprogrammen): wirkt sofort auf das gewählte Textobjekt */
+const txDef={f:"'Segoe UI',Arial,sans-serif",fs:40,b:false,i:false,ang:0};
+function mkTxOpt(pre,after,ctl){
+  const d=document.createElement('div');d.className='txopt';d.hidden=true;d.id=pre+'TxO';
+  d.innerHTML='<span class="hint" id="'+pre+'TxH"></span><input id="'+pre+'Tx" type="text" placeholder="Text" aria-label="Text" style="width:170px"><button type="button" class="sm" id="'+pre+'Fn" aria-haspopup="dialog" title="Schriftart wählen" style="min-width:140px;text-align:left"></button><label class="chk">Größe <input id="'+pre+'Sz" type="number" min="4" max="400" step="1" style="width:62px"></label><button type="button" class="sm" id="'+pre+'B" aria-pressed="false" title="Fett"><b>B</b></button><button type="button" class="sm" id="'+pre+'I" aria-pressed="false" title="Kursiv"><i>I</i></button><label class="chk">Drehung <input id="'+pre+'Ag" type="number" min="-180" max="180" step="1" style="width:62px">°</label><button type="button" class="sm danger" id="'+pre+'Del">Löschen</button>';
+  const wrap=document.createElement('div');wrap.className='txwrap';wrap.appendChild(d);after.insertAdjacentElement('afterend',wrap);
+  const g=id=>$(pre+id);
+  const fam=f=>(/^\s*'([^']+)'/.exec(f||'')||[])[1]||'Schrift';
+  function sync(force){
+    const vis=ctl.visible();d.hidden=!vis;if(!vis)return;
+    const e=ctl.cur(),o=e||txDef,ae=document.activeElement;
+    g('TxH').textContent=e?'Text':'Neuer Text';
+    g('Tx').disabled=!e;g('Del').disabled=!e;g('Tx').placeholder=e?'Text':'Klicke aufs Motiv, um Text zu setzen';
+    if(ae!==g('Tx'))g('Tx').value=e?e.tx:'';
+    g('Fn').textContent=fam(o.f);g('Fn').style.fontFamily=o.f;
+    if(ae!==g('Sz'))g('Sz').value=Math.round(o.fs);
+    if(ae!==g('Ag'))g('Ag').value=Math.round(o.ang||0);
+    g('B').setAttribute('aria-pressed',String(!!o.b));g('I').setAttribute('aria-pressed',String(!!o.i));
+  }
+  function mut(fn,defFn){const e=ctl.cur();if(e){ctl.begin();fn(e);ctl.live()}defFn&&defFn(txDef);sync()}
+  g('Tx').addEventListener('input',()=>mut(e=>{e.tx=g('Tx').value||' '}));
+  g('Sz').addEventListener('input',()=>{const v=clamp(parseFloat(g('Sz').value)||0,4,400);if(v>0)mut(e=>{e.fs=v},t=>{t.fs=v})});
+  g('Ag').addEventListener('input',()=>{const v=clamp(parseFloat(g('Ag').value)||0,-180,180);mut(e=>{e.ang=v},t=>{t.ang=v})});
+  g('B').onclick=()=>{const v=!(ctl.cur()||txDef).b;mut(e=>{e.b=v;ensureFont(e.f,v)},t=>{t.b=v})};
+  g('I').onclick=()=>{const v=!(ctl.cur()||txDef).i;mut(e=>{e.i=v},t=>{t.i=v})};
+  g('Fn').onclick=()=>openFonts(f=>{const css=fontCss(f);mut(e=>{e.f=css;ensureFont(css,!!e.b)},t=>{t.f=css});ensureFont(css,false)});
+  g('Del').onclick=()=>{ctl.del();sync()};
+  for(const k of ['Tx','Sz','Ag'])g(k).addEventListener('change',()=>ctl.end());
+  g('Tx').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();g('Tx').blur();ctl.end()}});
+  return {sync,begin:()=>ctl.begin(),live:()=>ctl.live(),end:()=>ctl.end(),focusText(){g('Tx').focus();g('Tx').select()}};
+}
+let txSes=false;
+TXO.S=mkTxOpt('s',document.getElementById('tools').parentNode,{
+  visible:()=>ws==='S'&&!!src&&view!=='O'&&(tool==='T'||(selIdx>=0&&!!edits[selIdx]&&edits[selIdx].t==='x')),
+  cur:()=>{const e=edits[selIdx];return e&&e.t==='x'?e:null},
+  begin:()=>{if(!txSes){pushH();txSes=true}},live:()=>repaintS(),end:()=>{txSes=false},
+  del:()=>{if(selIdx<0)return;pushH();edits.splice(selIdx,1);selIdx=-1;repaintS()}
+});
+let cSes=null;
+TXO.C=mkTxOpt('c',document.getElementById('ctools').parentNode,{
+  visible:()=>ws==='C'&&(ctool==='T'||(!!cTx&&txValid())),
+  cur:()=>txValid()?cTx.e:null,
+  begin:()=>{if(cSes===null)cSes=snapshot()},
+  live:()=>{const it=cTx.it;it.er=(it.er||0)+1;it.key='';inkSoon();drawC()},
+  end:()=>{if(cSes!==null&&cSes!==snapshot())pushHist(cSes);cSes=null;appState();syncC()},
+  del:()=>{if(!txValid())return;const b=snapshot(),it=cTx.it;it.edits=it.edits.filter(x=>x!==cTx.e);it.er=(it.er||0)+1;it.key='';cTx=null;pushHist(b);inkSoon();drawC()}
+});
+function txValid(){return !!cTx&&C.items.includes(cTx.it)&&(cTx.it.edits||[]).includes(cTx.e)}
+function createTextS(u,v){
+  pushH();edits.push(Object.assign({t:'x',tx:'Text',x:clamp(u,0,1),y:clamp(v,0,1),m:[1,0,0,1]},txDef));selIdx=edits.length-1;ensureFont(txDef.f,txDef.b);repaintS();TXO.S.sync();TXO.S.focusText();
+}
+function createTextC(it,u,v){
+  const b=snapshot(),e=Object.assign({t:'x',tx:'Text',x:u,y:v,m:[1,0,0,1]},txDef);
+  it.edits=(it.edits||[]).concat([e]);it.er=(it.er||0)+1;it.key='';pushHist(b);cTx={it,e};ensureFont(txDef.f,txDef.b);inkSoon();drawC();appState();TXO.C.sync(true);TXO.C.focusText();
+}
+function cTxHit(it,u,v){
+  const W=it.w,H=itemH(it);
+  for(let i=(it.edits||[]).length-1;i>=0;i--){const e=it.edits[i];if(e.t!=='x')continue;const m=e.m||[1,0,0,1],det=m[0]*m[3]-m[1]*m[2];if(Math.abs(det)<1e-6)continue;
+    const px=(u-e.x)*W,py=(v-e.y)*H,qx=(m[3]*px-m[1]*py)/det,qy=(-m[2]*px+m[0]*py)/det,a=(e.ang||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),lx=c*qx+sn*qy,ly=-sn*qx+c*qy,mt=txMet(e,W,H),pad=mt.fs*.3;
+    if(Math.abs(lx)<=mt.w/2+pad&&Math.abs(ly)<=mt.h/2+pad)return e}
+  return null}
 let txtPos=null,txEdit=-1,selIdx=-1,txTarget=null;
 function tPrev(){const p=$('tPrev');ensureFont($('tFont').value,$('tBold').checked);p.textContent=$('tText').value||'Vorschau';p.style.fontFamily=$('tFont').value;p.style.fontWeight=$('tBold').checked?'700':'400';p.style.fontStyle=$('tItal').checked?'italic':'normal';p.style.fontSize=Math.min(80,Math.max(14,$('tSize').value*0.5))+'px';p.style.transform='rotate('+$('tAng').value+'deg)';$('o_tSize').textContent=$('tSize').value;$('o_tAng').textContent=$('tAng').value+'°'}
 for(const id of ['tText','tFont','tBold','tItal','tSize','tAng'])$(id).addEventListener('input',tPrev);
 function openTxt(edit){$('txtH').textContent=edit?'Text bearbeiten':'Text einfügen';$('tOk').textContent=edit?'Übernehmen':'Einfügen';tPrev();$('txtM').classList.add('on');$('tText').focus()}
 function textAt(p){txTarget=null;txEdit=-1;txtPos=p;openTxt(false)}
-function editText(i){const e=edits[i];if(!e||e.t!=='x')return;txEdit=i;txtPos=[e.x,e.y];selIdx=i;
-  $('tText').value=e.tx;$('tFont').value=e.f;const fam=(/^\s*'([^']+)'/.exec(e.f)||[])[1]||'Schrift';$('fontPickN').textContent=fam;$('fontPickN').style.fontFamily=e.f;
-  $('tBold').checked=!!e.b;$('tItal').checked=!!e.i;$('tSize').value=e.fs;$('tAng').value=e.ang||0;openTxt(true)}
+function editText(i){const e=edits[i];if(!e||e.t!=='x')return;selIdx=i;txBoxUpd();TXO.S.focusText()}
 $('tNo').onclick=()=>{txTarget=null;$('txtM').classList.remove('on')};
 const pushH=()=>{eHist.push(JSON.stringify(edits));if(eHist.length>100)eHist.shift();eFut=[]};
 $('tOk').onclick=()=>{
@@ -1463,7 +1531,8 @@ function txHit(u,v){
     if(Math.abs(lx)<=mt.w/2+pad&&Math.abs(ly)<=mt.h/2+pad)return i}
   return -1;
 }
-function txBoxUpd(){
+function txBoxUpd(){txBoxUpd0();if(TXO.S)TXO.S.sync()}
+function txBoxUpd0(){
   const b=$('txBox'),e=edits[selIdx],cs=$('cvS');
   if(!e||e.t!=='x'||ws!=='S'||!src||!cs.width||view==='O'||!'HT'.includes(tool)){b.hidden=true;return}
   const m=txMet(e,cs.width,cs.height),k=$('holder').clientWidth/cs.width,w=m.w*k+14,h=m.h*k+10,mm=e.m||[1,0,0,1];
