@@ -949,6 +949,7 @@ function drawC(){
     x.beginPath();x.moveTo(0,-h/2);x.lineTo(0,-h/2-18*u);x.stroke();
     for(const [px,py] of [[-1,-1],[1,-1],[1,1],[-1,1]]){x.beginPath();x.rect(px*s.w/2-4.5*u,py*h/2-4.5*u,9*u,9*u);x.fill();x.stroke()}
     x.beginPath();x.arc(0,-h/2-18*u,5.5*u,0,7);x.fill();x.stroke();x.restore()}
+  drawTxGrips(x);
   $('chint').hidden=C.items.length>0;
   $('cVal').textContent=Math.round(C.zoom*100)+' %';
 }
@@ -1033,12 +1034,17 @@ const toLocal=(it,px,py)=>{const a=it.rot*Math.PI/180,dx=px-it.cx,dy=py-it.cy,lx
 function toolItem(px,py,hit){const s=selItem();if(s){const [u,v]=toLocal(s,px,py);if(u>=0&&u<=1&&v>=0&&v<=1)return s}return hit(px,py)}
 function collToolMove(e,[px,py],hit){
   const br=$('brush');
+  if(ctd&&ctd.kind){const it=ctd.it,e=ctd.e,[u,v]=toLocal(it,px,py),W=it.w,H=itemH(it),ix=(u-.5)*W-(e.x-.5)*W,iy=(v-.5)*H-(e.y-.5)*H;if(!ctd.moved){ctd.moved=true;TXO.C.begin()}
+    if(ctd.kind==='size')e.fs=clamp(ctd.fs0*Math.hypot(ix,iy)/ctd.d0,2,600);
+    else{const m=e.m||[1,0,0,1],det=m[0]*m[3]-m[1]*m[2]||1,qx=(m[3]*ix-m[1]*iy)/det,qy=(-m[2]*ix+m[0]*iy)/det;let a=Math.atan2(qy,qx)*180/Math.PI+90;if(a>180)a-=360;if(a<-180)a+=360;const n=Math.round(a/15)*15;if(Math.abs(a-n)<4)a=n;e.ang=Math.round(a*10)/10}
+    TXO.C.live();return}
   if(ctd){const [u,v]=toLocal(ctd.it,px,py);if(!ctd.moved){if(Math.hypot(u-ctd.u,v-ctd.v)<0.004)return;ctd.moved=true;TXO.C.begin()}ctd.e.x=clamp(ctd.ox+u-ctd.u,-0.2,1.2);ctd.e.y=clamp(ctd.oy+v-ctd.v,-0.2,1.2);TXO.C.live();return}
   if(cst){const [u,v]=toLocal(cst.it,px,py);if(cst.line)cst.p=[cst.p[0],[u,v]];else cst.p.push([u,v]);drawC()}
   if('EPL'.includes(ctool)&&ctool!=='H'){const it=cst?cst.it:toolItem(px,py,hit);
     if(it){const d=Math.max(6,(+$('cBrS').value)/1000*Math.max(it.w,itemH(it))*C.ppm);br.style.width=br.style.height=d+'px';br.style.left=e.clientX+'px';br.style.top=e.clientY+'px';br.style.display='block'}else br.style.display='none'}
 }
 function collToolDown(e,[px,py],hit){
+  if(ctool==='T'){const hh=cTxHandleAt(px,py);if(hh){const g=cTxGeom();e.preventDefault();const [u,v]=toLocal(g.it,px,py);ctd={it:g.it,e:g.e,kind:hh,moved:false,fs0:g.e.fs,d0:Math.hypot((u-.5)*g.W-g.lx,(v-.5)*g.H-g.ly)||1};$('cvC').setPointerCapture(e.pointerId);return}}
   const it=toolItem(px,py,hit);if(!it){if(ctool==='T'){e.preventDefault();addTextItem(px,py)}else toast('Das Werkzeug wirkt auf Motive: bitte auf ein Motiv zeigen.');return}
   if(it.lock){toast('Dieses Motiv ist gesperrt.');return}
   C.sel=it.id;syncC();const [u,v]=toLocal(it,px,py);e.preventDefault();
@@ -1067,7 +1073,7 @@ document.addEventListener('keydown',e=>{
     return null}
   const hit=(px,py)=>{for(let i=C.items.length-1;i>=0;i--){const it=C.items[i],[lx,ly]=loc(it,px,py);if(Math.abs(lx)<=it.w/2&&Math.abs(ly)<=itemH(it)/2)return it}return null};
   cv.addEventListener('pointerdown',e=>{
-    if(ctool!=='H'&&e.button===0){collToolDown(e,mm(e),hit);return}
+    if(ctool!=='H'&&e.button===0){let tool=true;if(ctool==='T'){const [px,py]=mm(e),sel=selItem();if(!cTxHandleAt(px,py)&&((sel&&handleAt(sel,px,py))||(hit(px,py)&&hit(px,py).txt)))tool=false}if(tool){collToolDown(e,mm(e),hit);return}}
     if(e.button===1){const b=$('cview');st={mode:'pan',x:e.clientX,y:e.clientY,l:b.scrollLeft,t:b.scrollTop};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
     if(e.button!==0)return;const [px,py]=mm(e);let it=selItem(),mode=null;
     if(it){const hh=handleAt(it,px,py);if(hh)mode=hh}
@@ -1076,7 +1082,7 @@ document.addEventListener('keydown',e=>{
     st={mode,it,before:snapshot(),px,py,cx:it.cx,cy:it.cy,w:it.w,d0:Math.hypot(px-it.cx,py-it.cy)||1};cv.setPointerCapture(e.pointerId);e.preventDefault();
   });
   cv.addEventListener('pointermove',e=>{
-    if(ctool!=='H'||cst||ctd){collToolMove(e,mm(e),hit);return}
+    if((ctool!=='H'&&!st)||cst||ctd){collToolMove(e,mm(e),hit);return}
     if(!st){const it=selItem(),[px,py]=mm(e);let c='default';if(it){const hh=handleAt(it,px,py);if(hh==='rot')c='crosshair';else if(hh==='size')c='nwse-resize';else if(hit(px,py)===it)c='move'}else if(hit(px,py))c='move';cv.style.cursor=c;return}
     if(st.mode==='pan'){const b=$('cview');b.scrollLeft=st.l-(e.clientX-st.x);b.scrollTop=st.t-(e.clientY-st.y);return}
     const [px,py]=mm(e),it=st.it,[pw,ph]=paperMm();
@@ -1091,7 +1097,7 @@ document.addEventListener('keydown',e=>{
       if(e.shiftKey||C.snap){const n=Math.round(a/15)*15;if(e.shiftKey||Math.abs(a-n)<4)a=n}it.rot=Math.round(a*10)/10}
     drawC();
   });
-  const end=()=>{if(!st)return;const s=st;st=null;if(s.mode==='pan')return;if(snapshot()!==s.before){pushHist(s.before);if(s.mode==='size')inkSoon()}syncC();drawC()};
+  const end=()=>{if(!st)return;const s=st;st=null;if(s.mode==='pan')return;const ch=snapshot()!==s.before;if(ch){pushHist(s.before);if(s.mode==='size')inkSoon()}syncC();drawC();if(!ch&&ctool==='T'&&s.mode==='move'&&s.it.txt&&TXO.C){TXO.C.sync(true);TXO.C.focusText()}};
   cv.addEventListener('pointerup',e=>{if(cst||ctd)collToolUp();else end()});cv.addEventListener('pointercancel',e=>{if(cst||ctd)collToolUp();else end()});cv.addEventListener('pointerleave',()=>{if(!cst)$('brush').style.display='none'});
   $('cview').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZoomC(C.zoom*Math.exp(-e.deltaY*0.0016),e.clientX,e.clientY)},{passive:false});
 })();
@@ -1494,6 +1500,23 @@ TXO.C=mkTxOpt('c',document.getElementById('ctools').parentNode,{
   end:()=>{if(cSes!==null&&cSes!==snapshot())pushHist(cSes);cSes=null;appState();syncC()},
   del:()=>{if(!txValid())return;const b=snapshot(),it=cTx.it;if(it.txt){C.items=C.items.filter(x=>x!==it);C.sel=null;cTx=null;pushHist(b);syncC();drawC();inkSoon();appState();return}it.edits=it.edits.filter(x=>x!==cTx.e);it.er=(it.er||0)+1;it.key='';cTx=null;pushHist(b);inkSoon();drawC()}
 });
+/* Griffe für Text auf Motiven in der Collage */
+function cTxGeom(){
+  if(!txValid()||cTx.it.txt)return null;const it=cTx.it,e=cTx.e,W=it.w,H=itemH(it),mt=txMet(e,W,H),pad=mt.fs*.25;
+  return {it,e,W,H,bw:mt.w+2*pad,bh:mt.h+2*pad,m:e.m||[1,0,0,1],lx:(e.x-.5)*W,ly:(e.y-.5)*H}}
+function cTxHandleAt(px,py){
+  const g=cTxGeom();if(!g||ctool!=='T')return null;const a=g.it.rot*Math.PI/180,dx=px-g.it.cx,dy=py-g.it.cy,ix=dx*Math.cos(a)+dy*Math.sin(a)-g.lx,iy=-dx*Math.sin(a)+dy*Math.cos(a)-g.ly;
+  const m=g.m,det=m[0]*m[3]-m[1]*m[2];if(Math.abs(det)<1e-6)return null;const qx=(m[3]*ix-m[1]*iy)/det,qy=(-m[2]*ix+m[0]*iy)/det,b=(g.e.ang||0)*Math.PI/180,lx=Math.cos(b)*qx+Math.sin(b)*qy,ly=-Math.sin(b)*qx+Math.cos(b)*qy,u=1/C.ppm;
+  if(Math.hypot(lx,ly+g.bh/2+18*u)<9*u)return 'rot';
+  for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]])if(Math.abs(lx-sx*g.bw/2)<8*u&&Math.abs(ly-sy*g.bh/2)<8*u)return 'size';
+  return null}
+function drawTxGrips(x){
+  const g=cTxGeom();if(!g||ctool!=='T')return;const u=1/C.ppm,m=g.m;
+  x.save();x.translate(g.it.cx,g.it.cy);x.rotate(g.it.rot*Math.PI/180);x.translate(g.lx,g.ly);x.transform(m[0],m[2],m[1],m[3],0,0);x.rotate((g.e.ang||0)*Math.PI/180);
+  x.strokeStyle='#6a3fc2';x.fillStyle='#fff';x.lineWidth=1.4*u;x.setLineDash([3*u,2*u]);x.strokeRect(-g.bw/2,-g.bh/2,g.bw,g.bh);x.setLineDash([]);
+  x.beginPath();x.moveTo(0,-g.bh/2);x.lineTo(0,-g.bh/2-18*u);x.stroke();
+  for(const [px,py] of [[-1,-1],[1,-1],[1,1],[-1,1]]){x.beginPath();x.rect(px*g.bw/2-4*u,py*g.bh/2-4*u,8*u,8*u);x.fill();x.stroke()}
+  x.beginPath();x.arc(0,-g.bh/2-18*u,5*u,0,7);x.fill();x.stroke();x.restore()}
 /* Text als eigenes Motiv: Arbeitsfläche passt sich dem Text an, Weiß wird ausgeblendet */
 const TXFS=300;
 function txtCanvas(e){

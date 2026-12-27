@@ -84,3 +84,7 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 ## Neu in 1.0.9
 
 - Text-Werkzeug: Ein Klick auf einen vorhandenen Text wählt ihn aus und aktiviert sofort das Textfeld der Optionsleiste, sodass man direkt tippen und ändern kann (Editor, Collage und Text-Motive). Ziehen verschiebt, Doppelklick im Editor ebenfalls Bearbeiten.
+
+## Neu in 1.0.10
+
+- Collage: Text auf Motiven hat jetzt Eckgriffe (Größe, Proportionen bleiben) und Drehgriff, solange das Text-Werkzeug aktiv ist. Bei Text-Motiven funktionieren Eck-/Drehgriffe des Motivs auch mit aktivem Text-Werkzeug; Halten und Ziehen verschiebt das Motiv, ein einfacher Klick springt ins Textfeld.
