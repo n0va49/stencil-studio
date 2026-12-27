@@ -62,3 +62,7 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 - **Auf Haut probieren mit Körperstellen:** 8 Vorlagen (Unterarm, Oberarm, Oberer Rücken, Brust, Rippen, Oberschenkel, Wade, Handrücken, Nacken) in 3 hellen bis mittleren Hauttönen. Es sind gezeichnete Vorlagen, keine Fotos.
 - **Natürliche Rundung:** Das Motiv wird auf die Körperform „aufgerollt“; zum Rand hin wird es gestaucht, je nachdem, wohin man es schiebt. Regler „Körperkrümmung“; „Originalgröße“ setzt das Motiv auf seine echte Größe in cm.
 - **Eigene Fotos:** gewölbte Anprobe über Radius und Achse einstellbar; „Foto merken“ speichert das Foto unter „Meine Fotos“.
+
+## Neu in 1.0.6
+
+- **Original beibehalten (Collage):** fertige Stencils können unverändert in die Collage übernommen werden: Rechtsklick auf ein Motiv → „Original beibehalten“, oder in der Seitenleiste; „Neue Bilder unverändert übernehmen“ gilt für alle neu hinzugefügten Bilder. Optional „Weißen Hintergrund ausblenden“. Drehen, Spiegeln, Größe, Position und Projekt-Speichern funktionieren weiter; „Druck kräftiger“ wirkt auf Originale nicht.
