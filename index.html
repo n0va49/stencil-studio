@@ -147,6 +147,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
   <div><h1>Stencil Studio<span class="ver" id="ver" hidden></span></h1><div class="sub" id="sub">Vorlage rein, Tattoo-Stencil raus – in Originalgröße</div></div>
   <div class="tabs" role="group" aria-label="Arbeitsbereich" style="margin-left:14px"><button id="wsS" aria-pressed="true">Stencil-Editor</button><button id="wsC" aria-pressed="false">Collage</button><button id="wsT" aria-pressed="false">Auf Haut</button></div>
   <div class="sp"></div>
+  <button class="sm" id="hBlank" title="Leeres Blatt erstellen, um mit Text, Stift und Linien ein eigenes Motiv zu bauen">▢ Leeres Blatt</button>
   <button class="sm" id="hOpen">Bild öffnen</button>
   <button class="sm danger" id="hDiscard" hidden title="Bild verwerfen und ein neues laden (Strg+W)">✕ Bild verwerfen</button>
   <button class="sm ghost" id="hSet" title="Einstellungen (Strg+,)" aria-label="Einstellungen">⚙ Einstellungen</button>
@@ -179,7 +180,7 @@ kbd{font:12px "Cascadia Mono",Consolas,monospace;background:var(--bg);border:1px
         <b>Vorlage hierher ziehen oder auswählen</b>
         <div>Foto, Zeichnung, Flash-Motiv oder Screenshot. Auch Einfügen mit Strg+V (z. B. Screenshot mit Win+Umschalt+S).</div>
         <div class="bar" style="justify-content:center">
-          <button class="pr" id="bPick">Bild wählen</button>
+          <button class="pr" id="bPick">Bild wählen</button> <button id="bBlank" title="Leeres Blatt erstellen">▢ Leeres Blatt</button>
           <button id="bCam">Foto aufnehmen</button>
         </div>
         <div class="hint">Das Bild bleibt auf deinem Gerät und wird nur lokal berechnet – außer du nutzt ausdrücklich den KI-Vorschlag.</div>
@@ -563,16 +564,25 @@ async function loadFile(f){
   let bm;try{bm=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){try{bm=await createImageBitmap(f)}catch(e2){$('info').textContent='Dieses Bild kann nicht gelesen werden.';return}}
   const L=4000,sc=Math.min(1,L/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*sc));c.height=Math.max(1,Math.round(bm.height*sc));
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();
-  src=c;srcName=(f.name||'stencil').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)||'stencil';
+  useSource(c,(f.name||'stencil').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)||'stencil',false);
+}
+function useSource(c,name,blank){
+  src=c;srcName=name;
   P.mirror=false;P.flip=false;P.rot=0;syncUi();
   $('drop').hidden=true;$('holder').hidden=false;$('view').classList.add('has');
   editing=null;$('editBan').hidden=true;edits=[];eHist=[];eFut=[];srcHist=[];$('srcUndo').disabled=true;setTool('H');updEd();zoom=1;$('zVal').textContent='100 %';$('bAuto').disabled=false;$('bPng').disabled=false;$('bPdf').disabled=false;$('bToColl').disabled=false;$('bAi').disabled=!sampleApi;$('aiNote').hidden=true;
   appState();updSize(false);schedule();
-  if(SET.autoOnLoad!==false)autoApply();
+  if(SET.autoOnLoad!==false&&!blank)autoApply();
 }
+/* Leeres Blatt: weiße Fläche, auf der man mit Text, Stift und Linien ein Motiv aufbaut */
+function newBlank(wcm,hcm){
+  const k=300/2.54,c=document.createElement('canvas');c.width=Math.round(wcm*k);c.height=Math.round(hcm*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  useSource(c,'Blatt',true);$('wcm').value=String(wcm);if(typeof updSize==='function')updSize(false);toast('Leeres Blatt erstellt. Mit Text, Stift und Linie ein Motiv aufbauen.');
+}
+function blankMenu(el){const r=el.getBoundingClientRect(),f=(w,h)=>()=>{if(ws!=='S')setWs('S');newBlank(w,h)};showCtx(r.left,r.bottom+4,[{label:'Querformat 15 × 10 cm',fn:f(15,10)},{label:'Hochformat 10 × 15 cm',fn:f(10,15)},{label:'Quadrat 12 × 12 cm',fn:f(12,12)},{label:'Breites Band 20 × 6 cm',fn:f(20,6)}])}
 const DESK=window.desktop||null;
 const openPick=()=>ws==='T'?$('tOpen').click():DESK?DESK.openImage(ws==='C'):$('fPick').click();
-$('bPick').onclick=openPick;$('hOpen').onclick=openPick;$('bCam').onclick=()=>$('fCam').click();if(DESK)$('bCam').hidden=true;
+$('hBlank').onclick=e=>blankMenu(e.currentTarget);$('bBlank').onclick=e=>blankMenu(e.currentTarget);$('bPick').onclick=openPick;$('hOpen').onclick=openPick;$('bCam').onclick=()=>$('fCam').click();if(DESK)$('bCam').hidden=true;
 $('fPick').multiple=true;$('fPick').onchange=e=>{const fs=[...e.target.files];if(ws==='C')fs.forEach(collAddFile);else loadFile(fs[0]);e.target.value=''};$('fCam').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
 let dragN=0;
 ['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();if(t==='dragenter'&&++dragN)document.body.classList.add('drag')}));
@@ -861,7 +871,7 @@ const paperMm=()=>{const p=PAPER[C.paper];return C.land?[p[1],p[0]]:[p[0],p[1]]}
 const itemAsp=it=>it.P.rot%2?it.src.height/it.src.width:it.src.width/it.src.height;
 const itemH=it=>it.w/itemAsp(it);
 const cCol=()=>$('cColor').value;
-function snapshot(){return JSON.stringify({paper:C.paper,land:C.land,margin:C.margin,sel:C.sel,items:C.items.map(i=>({id:i.id,name:i.name,sid:i.sid,P:i.P,cx:i.cx,cy:i.cy,w:i.w,rot:i.rot,edits:i.edits,lock:i.lock,er:i.er,orig:!!i.orig,keyw:!!i.keyw,txt:!!i.txt}))})}
+function snapshot(){return JSON.stringify({paper:C.paper,land:C.land,margin:C.margin,sel:C.sel,items:C.items.map(i=>({id:i.id,name:i.name,sid:i.sid,P:i.P,cx:i.cx,cy:i.cy,w:i.w,rot:i.rot,edits:i.edits,lock:i.lock,er:i.er,orig:!!i.orig,keyw:!!i.keyw,txt:!!i.txt,draw:!!i.draw}))})}
 function pushHist(b){C.hist.push(b);if(C.hist.length>80)C.hist.shift();C.fut=[]}
 function act(fn){const b=snapshot();fn();if(snapshot()!==b)pushHist(b);syncC();drawC();appState()}
 function restore(js){const o=JSON.parse(js);Object.assign(C,{paper:o.paper,land:o.land,margin:o.margin,sel:o.sel});C.items=o.items.map(i=>Object.assign({},i,{src:srcs.get(i.sid),ink:null,key:''}));syncC();drawC();inkSoon();appState()}
@@ -920,7 +930,7 @@ function inkRun(){
 /* Zeichnen */
 function drawItem(x,it,ink){
   const h=itemH(it);x.save();x.translate(it.cx,it.cy);x.rotate(it.rot*Math.PI/180);
-  if(ink)x.drawImage(ink,-it.w/2,-h/2,it.w,h);else{x.fillStyle='#8882';x.fillRect(-it.w/2,-h/2,it.w,h)}
+  if(ink)x.drawImage(ink,-it.w/2,-h/2,it.w,h);else if(!it.draw){x.fillStyle='#8882';x.fillRect(-it.w/2,-h/2,it.w,h)}
   x.restore();
 }
 function drawExtras(x,pw,ph,items,pxScale){
@@ -1025,13 +1035,21 @@ let ctool='H',cst=null;
 const CT=[['cE','E'],['cP','P'],['cL','L'],['cT','T']];
 function setCTool(t){
   ctool=t;for(const [id,k] of CT)$(id).setAttribute('aria-pressed',String(k===t));
-  $('cbrW').hidden=!'EPL'.includes(t)||t==='H';$('cToolHint').textContent=t==='H'?'':t==='T'?'Auf ein Motiv klicken = Text auf dem Motiv · auf freie Fläche klicken = eigenes Text-Motiv.':'Auf einem Motiv zeichnen. Erneut anklicken oder Esc beendet das Werkzeug.';
+  $('cbrW').hidden=!'EPL'.includes(t)||t==='H';$('cToolHint').textContent=t==='H'?'':t==='T'?'Auf ein Motiv klicken = Text auf dem Motiv · auf freie Fläche klicken = eigenes Text-Motiv.':'Auf einem Motiv oder frei auf dem Blatt zeichnen. Erneut anklicken oder Esc beendet das Werkzeug.';
   $('cvC').style.cursor=t==='H'?'':'EPL'.includes(t)?'none':'crosshair';if(TXO.C)TXO.C.sync(true);if(!'EPL'.includes(t))$('brush').style.display='none';
 }
 for(const [id,k] of CT)$(id).onclick=()=>setCTool(ctool===k?'H':k);
 $('cBrS').addEventListener('input',()=>{$('o_cBrS').textContent=$('cBrS').value});
 const toLocal=(it,px,py)=>{const a=it.rot*Math.PI/180,dx=px-it.cx,dy=py-it.cy,lx=dx*Math.cos(a)+dy*Math.sin(a),ly=-dx*Math.sin(a)+dy*Math.cos(a);return [lx/it.w+.5,ly/itemH(it)+.5]};
-function toolItem(px,py,hit){const s=selItem();if(s){const [u,v]=toLocal(s,px,py);if(u>=0&&u<=1&&v>=0&&v<=1)return s}return hit(px,py)}
+/* Zeichenfläche: Stift, Linie und Radierer funktionieren auch ohne Motiv auf einer eigenen, blattgroßen Ebene */
+function drawLayer(create){
+  let L=C.items.find(i=>i.draw);if(L||!create)return L||null;
+  const [pw,ph]=paperMm(),k=700/Math.max(pw,ph),c=document.createElement('canvas');c.width=Math.max(8,Math.round(pw*k));c.height=Math.max(8,Math.round(ph*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  const sid=sidN++;srcs.set(sid,c);L={id:C.nid++,sid,name:'Zeichnung',src:c,P:Object.assign({},snapP(),{mirror:false,flip:false,rot:0}),cx:pw/2,cy:ph/2,w:pw,rot:0,ink:null,key:'',edits:[],er:0,lock:false,orig:true,keyw:true,draw:true};
+  C.items.unshift(L);inkSoon();return L}
+const hitNoDraw=(px,py,hit)=>{const h=hit(px,py);if(h&&!h.draw)return h;for(let i=C.items.length-1;i>=0;i--){const it=C.items[i];if(it.draw)continue;const [u,v]=toLocal(it,px,py);if(u>=0&&u<=1&&v>=0&&v<=1)return it}return null};
+function toolItem(px,py,hit,create){const s=selItem();if(s&&!s.draw){const [u,v]=toLocal(s,px,py);if(u>=0&&u<=1&&v>=0&&v<=1)return s}const h=hitNoDraw(px,py,hit);if(h)return h;
+  const [pw,ph]=paperMm();if(px<0||py<0||px>pw||py>ph)return null;return drawLayer(create&&ctool!=='E'&&ctool!=='T')}
 function collToolMove(e,[px,py],hit){
   const br=$('brush');
   if(ctd&&ctd.kind){const it=ctd.it,e=ctd.e,[u,v]=toLocal(it,px,py),W=it.w,H=itemH(it),ix=(u-.5)*W-(e.x-.5)*W,iy=(v-.5)*H-(e.y-.5)*H;if(!ctd.moved){ctd.moved=true;TXO.C.begin()}
@@ -1040,14 +1058,14 @@ function collToolMove(e,[px,py],hit){
     TXO.C.live();return}
   if(ctd){const [u,v]=toLocal(ctd.it,px,py);if(!ctd.moved){if(Math.hypot(u-ctd.u,v-ctd.v)<0.004)return;ctd.moved=true;TXO.C.begin()}ctd.e.x=clamp(ctd.ox+u-ctd.u,-0.2,1.2);ctd.e.y=clamp(ctd.oy+v-ctd.v,-0.2,1.2);TXO.C.live();return}
   if(cst){const [u,v]=toLocal(cst.it,px,py);if(cst.line)cst.p=[cst.p[0],[u,v]];else cst.p.push([u,v]);drawC()}
-  if('EPL'.includes(ctool)&&ctool!=='H'){const it=cst?cst.it:toolItem(px,py,hit);
-    if(it){const d=Math.max(6,(+$('cBrS').value)/1000*Math.max(it.w,itemH(it))*C.ppm);br.style.width=br.style.height=d+'px';br.style.left=e.clientX+'px';br.style.top=e.clientY+'px';br.style.display='block'}else br.style.display='none'}
+  if('EPL'.includes(ctool)&&ctool!=='H'){const it=cst?cst.it:toolItem(px,py,hit,false)||(px>=0&&py>=0&&px<=paperMm()[0]&&py<=paperMm()[1]?{w:paperMm()[0],_h:paperMm()[1]}:null);
+    if(it){const d=Math.max(6,(+$('cBrS').value)/1000*Math.max(it.w,it._h||itemH(it))*C.ppm);br.style.width=br.style.height=d+'px';br.style.left=e.clientX+'px';br.style.top=e.clientY+'px';br.style.display='block'}else br.style.display='none'}
 }
 function collToolDown(e,[px,py],hit){
   if(ctool==='T'){const hh=cTxHandleAt(px,py);if(hh){const g=cTxGeom();e.preventDefault();const [u,v]=toLocal(g.it,px,py);ctd={it:g.it,e:g.e,kind:hh,moved:false,fs0:g.e.fs,d0:Math.hypot((u-.5)*g.W-g.lx,(v-.5)*g.H-g.ly)||1};$('cvC').setPointerCapture(e.pointerId);return}}
-  const it=toolItem(px,py,hit);if(!it){if(ctool==='T'){e.preventDefault();addTextItem(px,py)}else toast('Das Werkzeug wirkt auf Motive: bitte auf ein Motiv zeigen.');return}
+  let it=toolItem(px,py,hit,true);if(ctool==='T'&&it&&it.draw)it=null;if(!it){if(ctool==='T'){e.preventDefault();addTextItem(px,py)}else toast(ctool==='E'?'Hier gibt es nichts zu radieren.':'Bitte innerhalb des Blattes zeichnen.');return}
   if(it.lock){toast('Dieses Motiv ist gesperrt.');return}
-  C.sel=it.id;syncC();const [u,v]=toLocal(it,px,py);e.preventDefault();
+  if(!it.draw)C.sel=it.id;syncC();const [u,v]=toLocal(it,px,py);e.preventDefault();
   if(ctool==='T'){const ex=cTxHit(it,u,v);if(ex){cTx={it,e:ex};ctd={it,e:ex,u,v,ox:ex.x,oy:ex.y,moved:false};$('cvC').setPointerCapture(e.pointerId)}else{createTextC(it,clamp(u,0,1),clamp(v,0,1))}if(TXO.C)TXO.C.sync(true);drawC();return}
   cst={it,t:ctool==='E'?'e':'d',s:+$('cBrS').value,p:[[u,v]],line:ctool==='L'};if(cst.line)cst.p.push([u,v]);$('cvC').setPointerCapture(e.pointerId);drawC();
 }
@@ -1071,7 +1089,7 @@ document.addEventListener('keydown',e=>{
     if(Math.hypot(lx,ly+h/2+18*u)<9*u)return 'rot';
     for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]])if(Math.abs(lx-sx*it.w/2)<8*u&&Math.abs(ly-sy*h/2)<8*u)return 'size';
     return null}
-  const hit=(px,py)=>{for(let i=C.items.length-1;i>=0;i--){const it=C.items[i],[lx,ly]=loc(it,px,py);if(Math.abs(lx)<=it.w/2&&Math.abs(ly)<=itemH(it)/2)return it}return null};
+  const hit=(px,py)=>{for(let i=C.items.length-1;i>=0;i--){const it=C.items[i];if(it.draw&&ctool==='H')continue;const [lx,ly]=loc(it,px,py);if(Math.abs(lx)<=it.w/2&&Math.abs(ly)<=itemH(it)/2)return it}return null};
   cv.addEventListener('pointerdown',e=>{
     if(ctool!=='H'&&e.button===0){let tool=true;if(ctool==='T'){const [px,py]=mm(e),sel=selItem();if(!cTxHandleAt(px,py)&&((sel&&handleAt(sel,px,py))||(hit(px,py)&&hit(px,py).txt)))tool=false}if(tool){collToolDown(e,mm(e),hit);return}}
     if(e.button===1){const b=$('cview');st={mode:'pan',x:e.clientX,y:e.clientY,l:b.scrollLeft,t:b.scrollTop};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
@@ -1815,7 +1833,7 @@ async function projData(){
   const imgs=[],idx=new Map(),pngSet=new Set(C.items.filter(i=>i.orig).map(i=>i.src)),ref=c=>{if(!idx.has(c)){idx.set(c,imgs.length);imgs.push(pngSet.has(c)?c.toDataURL('image/png'):c.toDataURL('image/jpeg',0.93))}return idx.get(c)};
   const o={v:1,app:'stencil-studio',ws,boost:boostMm,
     ed:src?{img:ref(src),name:srcName,P:snapP(),edits,wcm:$('wcm').value}:null,
-    coll:{paper:C.paper,land:C.land,margin:C.margin,frames:C.frames,bar:C.bar,snap:C.snap,items:C.items.map(i=>({name:i.name,img:ref(i.src),P:i.P,cx:i.cx,cy:i.cy,w:i.w,rot:i.rot,edits:i.edits,orig:!!i.orig,keyw:!!i.keyw,txt:!!i.txt,lock:!!i.lock}))}};
+    coll:{paper:C.paper,land:C.land,margin:C.margin,frames:C.frames,bar:C.bar,snap:C.snap,items:C.items.map(i=>({name:i.name,img:ref(i.src),P:i.P,cx:i.cx,cy:i.cy,w:i.w,rot:i.rot,edits:i.edits,orig:!!i.orig,keyw:!!i.keyw,txt:!!i.txt,draw:!!i.draw,lock:!!i.lock}))}};
   o.imgs=imgs;return o;
 }
 const urlToCv=u=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);res(c)};im.onerror=()=>rej(new Error('Bild im Projekt defekt'));im.src=u});
@@ -1824,7 +1842,7 @@ async function projLoad(o){
   const cvs=[];for(const u of o.imgs){if(typeof u!=='string'||!/^data:image\//.test(u))throw new Error('Ungültiges Bild im Projekt.');cvs.push(await urlToCv(u))}
   try{const all=[...(o.ed&&o.ed.edits||[])];for(const i of ((o.coll&&o.coll.items)||[]))all.push(...(i.edits||[]));await warmFonts(all);const miss=[...new Set(all.filter(e=>e&&e.t==='x'&&e.f).map(e=>(/^\s*'([^']+)'/.exec(e.f)||[])[1]).filter(f=>f&&!FM.list.some(x=>x.family===f)))];if(miss.length)setTimeout(()=>toast('Schrift fehlt: '+miss.join(', ')+' – bitte in der Schriftbibliothek installieren/importieren (Ersatzschrift wird genutzt).'),1500)}catch(e){}
   const co=o.coll||{};Object.assign(C,{paper:PAPER[co.paper]?co.paper:'A4',land:!!co.land,margin:clamp(+co.margin||8,0,40),frames:co.frames!==false,bar:co.bar!==false,snap:co.snap!==false,sel:null,hist:[],fut:[]});
-  C.items=[];for(const i of (co.items||[])){const cv=cvs[i.img];if(!cv)continue;const sid=sidN++;srcs.set(sid,cv);C.items.push({id:C.nid++,sid,name:String(i.name||'Motiv').slice(0,30),src:cv,P:Object.assign({},DEF,i.P||{}),cx:+i.cx||0,cy:+i.cy||0,w:clamp(+i.w||50,2,800),rot:+i.rot||0,ink:null,key:'',edits:Array.isArray(i.edits)?i.edits:[],er:0,orig:!!i.orig,keyw:!!i.keyw,txt:!!i.txt,lock:!!i.lock})}
+  C.items=[];for(const i of (co.items||[])){const cv=cvs[i.img];if(!cv)continue;const sid=sidN++;srcs.set(sid,cv);C.items.push({id:C.nid++,sid,name:String(i.name||'Motiv').slice(0,30),src:cv,P:Object.assign({},DEF,i.P||{}),cx:+i.cx||0,cy:+i.cy||0,w:clamp(+i.w||50,2,800),rot:+i.rot||0,ink:null,key:'',edits:Array.isArray(i.edits)?i.edits:[],er:0,orig:!!i.orig,keyw:!!i.keyw,txt:!!i.txt,draw:!!i.draw,lock:!!i.lock})}
   for(const [id,k] of [['cFrames','frames'],['cBar','bar'],['cSnap','snap']])$(id).checked=C[k];
   boostMm=clamp(+o.boost||0,0,0.6);$('bst').value=$('cBst').value=boostMm;$('o_bst').textContent=$('o_cBst').textContent=boostMm.toFixed(2).replace('.',',');
   if(o.ed&&cvs[o.ed.img])enterEditor(cvs[o.ed.img],o.ed.name,o.ed.P||{},o.ed.edits||[],o.ed.wcm);else if(src)discard();

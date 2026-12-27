@@ -88,3 +88,8 @@ Das Repo muss öffentlich sein, sonst kann der Updater das Release nicht lesen.
 ## Neu in 1.0.10
 
 - Collage: Text auf Motiven hat jetzt Eckgriffe (Größe, Proportionen bleiben) und Drehgriff, solange das Text-Werkzeug aktiv ist. Bei Text-Motiven funktionieren Eck-/Drehgriffe des Motivs auch mit aktivem Text-Werkzeug; Halten und Ziehen verschiebt das Motiv, ein einfacher Klick springt ins Textfeld.
+
+## Neu in 1.0.11
+
+- **Collage ohne Motiv:** Stift, Linie und Radierer funktionieren auch auf freier Fläche (eigene Ebene „Zeichnung“ unter den Motiven); Text auf freier Fläche wird ein eigenes Text-Motiv.
+- **Leeres Blatt** im Stencil-Editor (Kopfleiste oder Startfläche): weiße Fläche in wählbarem Format, auf der man mit Text, Stift und Linien ein Motiv baut und es anschließend in die Collage übernimmt.
